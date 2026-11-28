@@ -12,6 +12,7 @@ import { ToolsView } from './ToolsView.jsx';
 import { JobsView } from './JobsView.jsx';
 import { PersonaView } from './PersonaView.jsx';
 import { BrandingView } from './BrandingView.jsx';
+import { debugBadgeEnabled, DebuggingView, setDebugBadgeEnabled } from './DebuggingView.jsx';
 import { BrandMark, readBrand } from './BrandMark.jsx';
 import { WorkView } from './WorkView.jsx';
 import { disablePush, enablePush, pushPrefOn, pushSupported } from '../push.js';
@@ -62,11 +63,18 @@ function sessionFromHash() {
   return m ? decodeURIComponent(m[1]) : null;
 }
 
+function serverBadgeLabel(t, ip, version) {
+  if (ip && version) return t('nav.serverBadge', { ip, version });
+  if (ip) return t('nav.serverBadge.ip', { ip });
+  return t('nav.serverBadge.version', { version });
+}
+
 function viewFromHash() {
   if (location.hash === '#/tools') return 'tools';
   if (location.hash === '#/jobs') return 'jobs';
   if (location.hash === '#/persona') return 'persona';
   if (location.hash === '#/branding') return 'branding';
+  if (location.hash === '#/debugging') return 'debugging';
   if (location.hash === '#/work') return 'work';
   return 'chat';
 }
@@ -93,7 +101,12 @@ export function Layout({ user, session = null, onLoggedOut }) {
   const settingsRef = useRef(null);
   const [models, setModels] = useState(null);
   const [limits, setLimits] = useState(null);
+  const [debugBadge, setDebugBadge] = useState(debugBadgeEnabled);
+  const [debugInfo, setDebugInfo] = useState({ server_ip: '', hermes_version: '' });
   const [chatDraft, setChatDraft] = useState('');
+  const workDirty = useRef(false);
+  const tRef = useRef(t);
+  tRef.current = t;
   const [brand, setBrand] = useState(readBrand);
   const rawVersion = document.documentElement.dataset.appVersion || '';
   const appVersion = /^\d+\.\d+\.\d+$/.test(rawVersion) ? rawVersion : '';
@@ -115,10 +128,22 @@ export function Layout({ user, session = null, onLoggedOut }) {
     loadSessions();
     api('GET', '/api/capabilities').then((r) => {
       setLimits(r.files || null);
+      const debug = r.debug && typeof r.debug === 'object' ? r.debug : {};
+      setDebugInfo({
+        server_ip: typeof debug.server_ip === 'string' ? debug.server_ip : '',
+        hermes_version: typeof debug.hermes_version === 'string' ? debug.hermes_version : '',
+      });
     }, () => {});
     api('GET', '/api/models').then(setModels, () => setModels({ current: {}, providers: [] }));
     const onHash = () => {
       const v = viewFromHash();
+      if (workDirty.current && v !== 'work') {
+        if (!window.confirm(tRef.current('work.unsaved'))) {
+          location.hash = '#/work';
+          return;
+        }
+        workDirty.current = false;
+      }
       setView(v);
       if (v !== 'chat') return;
       const id = sessionFromHash();
@@ -136,7 +161,15 @@ export function Layout({ user, session = null, onLoggedOut }) {
     };
   }, []);
 
+  function confirmLeaveWork() {
+    if (view !== 'work' || !workDirty.current) return true;
+    if (!window.confirm(t('work.unsaved'))) return false;
+    workDirty.current = false;
+    return true;
+  }
+
   function select(id) {
+    if (!confirmLeaveWork()) return;
     setSidebarOpen(false);
     const wasChat = view === 'chat';
     setView('chat');
@@ -151,12 +184,19 @@ export function Layout({ user, session = null, onLoggedOut }) {
   function show(v) {
     setSidebarOpen(false);
     if (v === 'chat') return select(activeId);
+    if (v !== 'work' && !confirmLeaveWork()) return;
     location.hash = `#/${v}`;
     setView(v);
   }
 
+  function chooseDebugBadge(on) {
+    setDebugBadgeEnabled(on);
+    setDebugBadge(on);
+  }
+
   /** Open a blank chat with a seeded composer draft (Work → Ask agent). */
   function askWork(draft) {
+    if (!confirmLeaveWork()) return;
     setChatDraft(String(draft || ''));
     setSidebarOpen(false);
     setView('chat');
@@ -300,8 +340,8 @@ export function Layout({ user, session = null, onLoggedOut }) {
 
   return (
     <div class="d-flex flex-column h-100">
-      <nav class="navbar border-bottom bg-body-tertiary px-2 px-md-3 flex-nowrap">
-        <div class="d-flex align-items-center gap-2 min-w-0">
+      <nav class="navbar app-navbar border-bottom bg-body-tertiary px-2 px-md-3 flex-nowrap">
+        <div class="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
           <IconBtn
             class="btn btn-outline-secondary d-md-none"
             label={t('nav.sessions')}
@@ -319,7 +359,18 @@ export function Layout({ user, session = null, onLoggedOut }) {
             </span>
           )}
         </div>
-        <div class="d-flex align-items-center gap-2">
+        <span class="server-badge-slot d-none d-lg-flex justify-content-center">
+          {debugBadge && (debugInfo.server_ip || debugInfo.hermes_version) && (
+            <span
+              class="badge text-bg-secondary d-inline-flex align-items-center gap-2 server-badge"
+              aria-label={serverBadgeLabel(t, debugInfo.server_ip, debugInfo.hermes_version)}
+            >
+              {debugInfo.server_ip && <span>{t('nav.serverBadge.ip', { ip: debugInfo.server_ip })}</span>}
+              {debugInfo.hermes_version && <span>{t('nav.serverBadge.version', { version: debugInfo.hermes_version })}</span>}
+            </span>
+          )}
+        </span>
+        <div class="d-flex align-items-center gap-2 flex-grow-1 justify-content-end">
           <div class="btn-group" role="group" aria-label={t('nav.views')}>
             <IconBtn
               class={`btn ${view === 'chat' ? 'btn-secondary' : 'btn-outline-secondary'}`}
@@ -405,6 +456,20 @@ export function Layout({ user, session = null, onLoggedOut }) {
                 >
                   <i class="bi bi-award me-2" aria-hidden="true"></i>
                   {t('nav.branding')}
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  class="dropdown-item"
+                  role="menuitem"
+                  onClick={() => {
+                    setSettingsOpen(false);
+                    show('debugging');
+                  }}
+                >
+                  <i class="bi bi-bug me-2" aria-hidden="true"></i>
+                  {t('nav.debugging')}
                 </button>
               </li>
               {pushSupported() && (
@@ -500,7 +565,8 @@ export function Layout({ user, session = null, onLoggedOut }) {
           {view === 'jobs' && <JobsView />}
           {view === 'persona' && <PersonaView />}
           {view === 'branding' && <BrandingView />}
-          {view === 'work' && <WorkView onAskAgent={askWork} />}
+          {view === 'debugging' && <DebuggingView enabled={debugBadge} onChange={chooseDebugBadge} />}
+          {view === 'work' && <WorkView onAskAgent={askWork} onDirty={(value) => { workDirty.current = value; }} />}
         </main>
       </div>
     </div>

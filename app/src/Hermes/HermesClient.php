@@ -121,6 +121,34 @@ final class HermesClient
     /** True when the gateway answers /health with HTTP 2xx. Does not throw on downtime. */
     public function healthy(): bool
     {
+        return $this->health() !== null;
+    }
+
+    /**
+     * Hermes base version from GET /health, or null when the gateway is down
+     * or the field is not a short version string. Does not throw or log the body.
+     */
+    public function version(): ?string
+    {
+        $data = $this->health();
+        return self::acceptVersion(is_array($data) ? ($data['version'] ?? null) : null);
+    }
+
+    /** @param mixed $value raw /health "version" field */
+    public static function acceptVersion(mixed $value): ?string
+    {
+        if (!is_string($value) || strlen($value) < 5 || strlen($value) > 32) {
+            return null;
+        }
+        if (!preg_match('/^[0-9]+\.[0-9]+\.[0-9]+(?:[.+-][A-Za-z0-9.+-]{1,24})?$/', $value)) {
+            return null;
+        }
+        return $value;
+    }
+
+    /** @return array<string,mixed>|null decoded /health body on HTTP 2xx */
+    private function health(): ?array
+    {
         $ch = curl_init($this->base . '/health');
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
@@ -128,9 +156,13 @@ final class HermesClient
             CURLOPT_TIMEOUT => 3,
             CURLOPT_HTTPHEADER => ['Accept: application/json'],
         ]);
-        curl_exec($ch);
+        $raw = curl_exec($ch);
         $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        return $status >= 200 && $status < 300;
+        if ($raw === false || $status < 200 || $status >= 300) {
+            return null;
+        }
+        $data = json_decode((string) $raw, true);
+        return is_array($data) ? $data : [];
     }
 
     /**

@@ -46,6 +46,22 @@ final class Request
         return (string) ($this->server['REMOTE_ADDR'] ?? '');
     }
 
+    /**
+     * Address nginx accepted the connection on (fastcgi SERVER_ADDR).
+     * Loopback is omitted so a socket-only pool does not look like the server.
+     */
+    public function serverAddress(): ?string
+    {
+        $value = $this->server['SERVER_ADDR'] ?? '';
+        if (!is_string($value) || filter_var($value, FILTER_VALIDATE_IP) === false) {
+            return null;
+        }
+        if ($value === '127.0.0.1' || strcasecmp($value, '::1') === 0) {
+            return null;
+        }
+        return $value;
+    }
+
     public function isSafeMethod(): bool
     {
         return in_array($this->method, ['GET', 'HEAD', 'OPTIONS'], true);

@@ -4,6 +4,12 @@ Keep `Version::VERSION` in `app/src/Version.php` equal to `version` in `package.
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-11-28
+
+- The Work view is a file manager for the configured work directory: create, rename, move, copy, delete, and upload. Text files open in an editor. Code uses a code editor. Markdown opens on the rendered preview and can switch to split or source. Files above `files.work_edit_max_mb` (default 2) stay a short preview.
+- Settings → Debugging can show a header badge with the server IP and the Hermes version. The switch stays in this browser and is off until you turn it on.
+- Existing installs need `provision.sh` again with the same `--work-root` before writes succeed. That updates the work-directory permissions, adds `/api/work/upload`, and allows the editor's injected stylesheet (`style-src 'self' 'unsafe-inline'`). A release deploy does not change nginx or those permissions. `script-src` stays `'self'`.
+
 ## [1.5.0] - 2026-11-23
 
 - Remove the MCP servers page. Hermes often has no `GET /v1/mcp/servers`, so the list was empty or incomplete. Manage servers with `hermes mcp` and reconnect with `/restart` or `/reload-mcp`.

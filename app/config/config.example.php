@@ -45,18 +45,23 @@ return [
 
     // Shared folder for uploads (inbox/) and files the agent sends (outbox/), created by
     // deploy/provision.sh. max_upload_mb must not exceed provision's --upload-max-mb (nginx limit).
-    // work_root is the agent's project tree, shown read-only in the Work view. Leave it
-    // empty to hide that view. Set it with provision.sh --work-root, and do not point it
+    // work_root is the agent's project tree, shown in the Work view. Leave it empty
+    // to hide that view. Set it with provision.sh --work-root, and do not point it
     // at the Hermes home or ~/.hermes. The value must match the path provision wrote
-    // into nginx and open_basedir.
-    // work_preview_max_mb caps inline previews in the Work view (text, images, media, PDF).
+    // into nginx and open_basedir. The app can create and edit files inside this
+    // directory only.
+    // work_preview_max_mb caps inline previews (text, images, media, PDF).
     // Larger files stay downloadable. Existing installs without this key default to 50.
+    // work_edit_max_mb caps text loaded into the editor. Larger text files stay a
+    // truncated preview and cannot be saved. Keep this under nginx's client body
+    // limit (8m unless you raise it). Existing installs without this key default to 2.
     'files' => [
         'root' => '/srv/kocoui/files',
         'work_root' => '',
         'max_upload_mb' => 50,
         'max_per_message' => 10,
         'work_preview_max_mb' => 50,
+        'work_edit_max_mb' => 2,
     ],
 
     'security' => [

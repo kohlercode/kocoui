@@ -1,5 +1,6 @@
 {
   "kocoui": { "version": "1.2.0" },
+  "debug": { "server_ip": "203.0.113.10", "hermes_version": "0.23.5" },
   "features": { "jobs_admin": true },
   "files": { "max_upload_bytes": 52428800, "max_per_message": 10, "work": true }
 }

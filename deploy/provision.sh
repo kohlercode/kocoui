@@ -67,7 +67,8 @@ render() {
   sed -e "s|__DOMAIN__|$DOMAIN|g" -e "s|__APP_USER__|$APP_USER|g" -e "s|__APP_ROOT__|$APP_ROOT|g" \
       -e "s|__FILES_ROOT__|$FILES_ROOT|g" -e "s|__UPLOAD_MAX__|$UPLOAD_MAX|g" \
       -e "s|__FILES_RETENTION__|$FILES_RETENTION|g" -e "s|__SOUL_PATH__|$SOUL_PATH|g" \
-      -e "s|__WORK_ROOT__|$WORK_ROOT|g" -e "s|__OPEN_BASEDIR__|$OPEN_BASEDIR|g" \
+      -e "s|__WORK_ROOT__|$WORK_ROOT|g" -e "s|__HERMES_USER__|$HERMES_USER|g" \
+      -e "s|__OPEN_BASEDIR__|$OPEN_BASEDIR|g" \
       "$1" | tr -d '\r' > "$2"
 }
 
@@ -103,10 +104,11 @@ install -d -o "$HERMES_USER" -g "$HERMES_USER" -m 750 "$FILES_ROOT/outbox"
 setfacl -m "u:$HERMES_USER:rX" -m "d:u:$HERMES_USER:rX" -m "d:g:$APP_USER:rX" -m "d:u::rwX" "$FILES_ROOT/inbox"
 setfacl -R -P -m "g:$APP_USER:rX,m::rX" -m "d:g:$APP_USER:rX,d:m::rX" "$FILES_ROOT/outbox"
 
-# Work directory: the agent writes, the app and nginx only read. Group ACL
-# matches the outbox so www-data (in the app group) can serve the files.
-# Traverse on parents is execute-only, with no default ACL, so a new file
-# elsewhere in the agent home does not become readable.
+# Work directory: the agent owns it. The app user may write inside this
+# directory only (user ACL, not group membership). www-data is in the app
+# group and keeps read/traverse so nginx can serve files. Traverse on parents
+# is execute-only, with no default ACL, so a new file elsewhere in the agent
+# home does not become readable.
 install -d -m 755 /etc/kocoui
 if [ -n "$WORK_ROOT" ]; then
   install -d -o "$HERMES_USER" -g "$HERMES_USER" -m 750 "$WORK_ROOT"
@@ -116,7 +118,10 @@ if [ -n "$WORK_ROOT" ]; then
     runuser -u www-data -- test -x "$parent" 2>/dev/null || setfacl -m "u:www-data:x" "$parent"
     parent="$(dirname "$parent")"
   done
-  setfacl -R -P -m "g:$APP_USER:rX,m::rX" -m "d:g:$APP_USER:rX,d:m::rX" "$WORK_ROOT"
+  setfacl -R -P \
+    -m "u:$HERMES_USER:rwX,u:$APP_USER:rwX,g:$APP_USER:rX,m::rwX" \
+    -m "d:u:$HERMES_USER:rwX,d:u:$APP_USER:rwX,d:g:$APP_USER:rX,d:m::rwX" \
+    "$WORK_ROOT"
   printf '%s\n' "$WORK_ROOT" > /etc/kocoui/work-root
   if [ -f "$APP_ROOT/config/config.php" ]; then
     ( umask 077; WORK_ROOT="$WORK_ROOT" php -r '

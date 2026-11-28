@@ -123,7 +123,10 @@ function workText(rel) {
   for (const [dir, rows] of Object.entries(work.dirs)) {
     for (const row of rows) {
       const path = dir ? `${dir}/${row.name}` : row.name;
-      if (path === rel && row.text) return { text: row.body || '', truncated: false };
+      if (path === rel && row.text) {
+        const text = row.body || '';
+        return { text, truncated: false, complete: true, editable: true, sha256: 'demo' };
+      }
     }
   }
   return null;

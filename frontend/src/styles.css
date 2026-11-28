@@ -33,6 +33,14 @@ body,
   z-index: 1020;
 }
 
+@media (min-width: 992px) {
+  .app-navbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+  }
+}
+
 .dropdown-menu-end {
   right: 0;
   left: auto;
@@ -44,6 +52,11 @@ body,
   font-weight: 600;
   line-height: 1;
   flex-shrink: 0;
+}
+
+.server-badge {
+  font-weight: 600;
+  letter-spacing: 0.01em;
 }
 
 .brand-logo {
@@ -1231,6 +1244,98 @@ button.copy-reply.copied {
   width: 100%;
   border: 0;
   background: #fff;
+}
+
+.work-row {
+  padding-top: 0.35rem;
+  padding-bottom: 0.35rem;
+  padding-right: 0.35rem;
+}
+
+.work-row-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  padding: 0.15rem 0.25rem;
+}
+
+.work-row-more {
+  flex: 0 0 auto;
+  color: inherit;
+  opacity: 0.75;
+}
+
+.work-cut {
+  opacity: 0.55;
+}
+
+.work-list.work-drag {
+  outline: 2px dashed var(--bs-primary);
+  outline-offset: -6px;
+}
+
+.work-menu {
+  position: fixed;
+  z-index: 1090;
+  margin: 0;
+}
+
+.work-confirm {
+  align-self: center;
+  width: min(28rem, 100%);
+}
+
+.work-editor {
+  min-height: 16rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.375rem;
+  overflow: hidden;
+}
+
+.work-editor .cm-editor {
+  min-height: 16rem;
+  max-height: 70vh;
+}
+
+.work-editor .cm-scroller {
+  overflow: auto;
+}
+
+.work-fallback {
+  min-height: 16rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre;
+  tab-size: 2;
+}
+
+.work-md {
+  max-height: 70vh;
+  overflow: auto;
+  min-width: 0;
+}
+
+.work-split {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+@media (min-width: 992px) {
+  .work-split {
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  .work-split > * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
 }
 
 /* Idle / absolute session warning (SessionWarning.jsx) */

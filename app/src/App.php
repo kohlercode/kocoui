@@ -100,7 +100,15 @@ final class App
         $r->add('GET', '/api/work', [WorkController::class, 'listing']);
         $r->add('GET', '/api/work/file', [WorkController::class, 'file']);
         $r->add('GET', '/api/work/text', [WorkController::class, 'text']);
+        $r->add('PUT', '/api/work/text', [WorkController::class, 'saveText']);
         $r->add('GET', '/api/work/thumb', [WorkController::class, 'thumb']);
+        $r->add('POST', '/api/work/mkdir', [WorkController::class, 'mkdir']);
+        $r->add('POST', '/api/work/file', [WorkController::class, 'createFile']);
+        $r->add('POST', '/api/work/rename', [WorkController::class, 'rename']);
+        $r->add('POST', '/api/work/move', [WorkController::class, 'move']);
+        $r->add('POST', '/api/work/copy', [WorkController::class, 'copy']);
+        $r->add('POST', '/api/work/delete', [WorkController::class, 'delete']);
+        $r->add('PUT', '/api/work/upload', [WorkController::class, 'upload']);
         $r->add('GET', '/api/sessions', [ChatController::class, 'sessions']);
         $r->add('GET', '/api/sessions/{id}/messages', [ChatController::class, 'messages']);
         $r->add('PATCH', '/api/sessions/{id}', [ChatController::class, 'rename']);

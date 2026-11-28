@@ -45,7 +45,7 @@ It also sets Hermes `platform_hints.api_server.replace` so replies use GitHub-fl
 
 ### Work directory
 
-The Work view lists one directory the agent already uses for its project files. It is off until you set that path. The app can read the directory and cannot write it. Chat uploads still go to `inbox/`, and files the agent attaches to a message still go to `outbox/`. Do not point the work directory at the agent home or at `~/.hermes`.
+The Work view lists one directory the agent already uses for its project files. It is off until you set that path. A signed-in user can create, rename, move, copy, delete, upload, and edit files inside that directory. Chat uploads still go to `inbox/`, and files the agent attaches to a message still go to `outbox/`. The app cannot write the outbox or the rest of the agent home. Do not point the work directory at the agent home or at `~/.hermes`.
 
 ```bash
 ./provision.sh --domain ui.example.com --work-root /home/hermes/work
@@ -53,9 +53,11 @@ The Work view lists one directory the agent already uses for its project files. 
 
 Pass `--work-root` again whenever you re-run `provision.sh`. Leaving it out turns the viewer off in nginx and PHP. The path is stored in `/etc/kocoui/work-root`. The first install copies it into `config.php` as `files.work_root`. If `config.php` already exists, provision updates that one value. Later deploys do not change `config.php`.
 
-`files.work_root` has to match the path provision wrote into nginx and `open_basedir`. Changing the directory means running provision again with the new `--work-root`. `deploy/audit.sh` checks that the three copies match, that the app can read the directory, and that it cannot create a file there.
+`files.work_root` has to match the path provision wrote into nginx and `open_basedir`. Changing the directory means running provision again with the new `--work-root`. `deploy/audit.sh` checks that the three copies match, that the app can create and remove a file there, that the agent can write a file the app created, and that the app still cannot write the outbox or the agent home.
 
 `files.work_preview_max_mb` (default `50`) caps inline previews in the Work view (text, images, media, PDF, SVG). Larger files stay listed and downloadable. Existing `config.php` files without the key use 50.
+
+`files.work_edit_max_mb` (default `2`) is the largest text file the editor will load and save. Bigger text files stay a short preview. Existing `config.php` files without the key use 2. Keep it under nginx's request body limit.
 
 PDFs and HTML from that directory open inside the page (HTML in a sandboxed modal). The nginx locations that serve them (`/_work_pdf/`, `/_work_html/`) allow framing by this site only (`X-Frame-Options: SAMEORIGIN`). Every other response stays `DENY`. A release deploy does not rewrite that snippet.
 

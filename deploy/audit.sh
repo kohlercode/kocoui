@@ -140,7 +140,18 @@ if [ -n "$FILES_ROOT" ]; then
     check "work root is outside the Hermes config directory" "$work_outside" "yes"
     check "nginx work alias matches the work root" "$(grep -F -c "alias ${WORK_ROOT}/;" /etc/nginx/snippets/hermesweb-work.conf 2>/dev/null || true)" "3"
     check "app can read the work directory" "$(runuser -u "$APP_USER" -- test -r "$WORK_ROOT" -a -x "$WORK_ROOT" && echo yes || echo no)" "yes"
-    check "app cannot write the work directory" "$(tries "$APP_USER" "$WORK_ROOT")" "no"
+    check "app can write the work directory" "$(tries "$APP_USER" "$WORK_ROOT")" "yes"
+    check "work directory ACL lets the app and the agent write" "$(acl "$WORK_ROOT" "user:$APP_USER:rwx")$(acl "$WORK_ROOT" "user:$HERMES_USER:rwx")$(acl "$WORK_ROOT" "default:user:$APP_USER:rwx")$(acl "$WORK_ROOT" "default:user:$HERMES_USER:rwx")$(acl "$WORK_ROOT" "group:$APP_USER:r-x")" "11111"
+    probe="$WORK_ROOT/.audit-cross-$$"
+    if runuser -u "$APP_USER" -- sh -c ': > "$1"' _ "$probe" 2>/dev/null \
+      && runuser -u "$HERMES_USER" -- sh -c 'echo x >> "$1"' _ "$probe" 2>/dev/null; then
+      cross_ok=yes
+    else
+      cross_ok=no
+    fi
+    runuser -u "$APP_USER" -- rm -f "$probe" 2>/dev/null || rm -f "$probe" 2>/dev/null
+    check "agent can write a file the app created in the work directory" "$cross_ok" "yes"
+    check "app cannot write the agent home" "$(tries "$APP_USER" "/home/$HERMES_USER")" "no"
     SAMPLE=$(find "$WORK_ROOT" -xdev -type f -print -quit 2>/dev/null || true)
     if [ -n "$SAMPLE" ]; then
       check "app can read a file in the work directory" "$(runuser -u "$APP_USER" -- head -c 1 "$SAMPLE" >/dev/null 2>&1 && echo yes || echo no)" "yes"

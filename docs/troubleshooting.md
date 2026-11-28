@@ -20,7 +20,7 @@ KocoUI does not list or edit MCP servers, and it does not read Hermes `config.ya
 
 ## The skills page says unavailable
 
-Hermes 0.21.5 (and upstream main on 2026-09-29) crashes on `GET /v1/skills` because it passes `include_editorial=True` to a function that no longer accepts that argument. Kocoui treats that 5xx as "skills unavailable" so the rest of the UI keeps working.
+Hermes 0.23.5 still crashes on `GET /v1/skills` because it passes `include_editorial=True` to `find_all_skills`, which only accepts `skip_disabled`. The same crash is in 0.21.5 and in upstream main from 2026-09-29. Kocoui treats that 5xx as "skills unavailable" so the rest of the UI keeps working.
 
 You can leave it that way. If you want the list, and a current Hermes release still has the bug, this one-line edit on the server removes the bad argument:
 
@@ -42,9 +42,9 @@ If a steer message lands after the final answer, Hermes returns it as `pending_s
 
 ## The agent sent a file and the UI cannot read it
 
-The agent runs with `umask 077`. Copying a file into the outbox, or into the work directory, can leave the ACL mask as `---`, so the PHP user cannot read it even though a default ACL exists. `provision.sh` installs a small root inotify service (`kocoui-files-acl`) that resets the mask on the outbox and, when you passed `--work-root`, on that directory too. `audit.sh` checks that the service is active.
+The agent runs with `umask 077`. Copying a file into the outbox, or into the work directory, can leave the ACL mask as `---`, so the PHP user cannot read or write it even though a default ACL exists. `provision.sh` installs a small root inotify service (`kocoui-files-acl`) that resets the mask. On the outbox that grant is read-only for the app. On the work directory it lets both the agent and the app user write, and keeps group read so nginx can serve the file. `audit.sh` checks that the service is active.
 
-A file the Work view cannot open usually means that watcher is down, or `provision.sh` was re-run without `--work-root` after the directory was set. `files.work_root` in `config.php`, the nginx alias, and `open_basedir` have to be the same path.
+A file the Work view cannot open or save usually means that watcher is down, or `provision.sh` was re-run without `--work-root` after the directory was set. `files.work_root` in `config.php`, the nginx alias, and `open_basedir` have to be the same path. Saves also fail when the file is larger than `files.work_edit_max_mb`.
 
 `test -r` is misleading here. Check with a real read as the app user.
 

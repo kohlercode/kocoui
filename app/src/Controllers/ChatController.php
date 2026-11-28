@@ -28,10 +28,15 @@ final class ChatController
 
     public static function capabilities(Request $req): never
     {
-        $caps = (new HermesClient())->capabilities();
+        $client = new HermesClient();
+        $caps = $client->capabilities();
         Response::json([
             'kocoui' => ['version' => Version::VERSION],
             'features' => $caps['features'] ?? [],
+            'debug' => [
+                'server_ip' => $req->serverAddress(),
+                'hermes_version' => $client->version(),
+            ],
             'files' => [
                 'max_upload_bytes' => FilesController::maxBytes(),
                 'max_per_message' => (int) Config::get('files.max_per_message', 10),

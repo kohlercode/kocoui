@@ -5,6 +5,7 @@
       { "name": "shore.png", "type": "file", "size": 3175, "mime": "image/png", "kind": "image", "file": "media/shore.png" },
       { "name": "notes.pdf", "type": "file", "size": 591, "mime": "application/pdf", "kind": "pdf", "file": "media/notes.pdf" },
       { "name": "readme.md", "type": "file", "size": 92, "mime": "text/markdown", "kind": "file", "text": true, "body": "# Notes\n\nA sample the agent left in its work folder.\n" },
+      { "name": "hello.js", "type": "file", "size": 28, "mime": "text/javascript", "kind": "file", "text": true, "body": "export const n = 1;\n" },
       { "name": "outside", "type": "link" }
     ],
     "notes": [
