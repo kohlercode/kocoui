@@ -75,7 +75,33 @@ return static function (): void {
     TestCase::assertTrue(($svgRow['previewable'] ?? false) === true, 'svg is previewable as image');
     TestCase::assertTrue(str_ends_with((string) ($notesRow['absolute'] ?? ''), 'notes'), 'dir absolute path');
     TestCase::assertFalse($list['truncated'] ?? true, 'listing not truncated');
+    TestCase::assertSame(0, $list['offset'] ?? -1, 'listing offset');
+    TestCase::assertSame(Work::LIST_LIMIT, $list['limit'] ?? -1, 'listing limit');
+    TestCase::assertSame(4, $list['total'] ?? -1, 'listing total');
     TestCase::assertNull(Work::listing('missing'), 'missing folder');
+
+    $bulk = $root . '/bulk';
+    mkdir($bulk);
+    for ($i = 0; $i < Work::LIST_LIMIT + 5; $i++) {
+        file_put_contents($bulk . '/f' . str_pad((string) $i, 3, '0', STR_PAD_LEFT) . '.txt', 'x');
+    }
+    $page1 = Work::listing('bulk');
+    TestCase::assertSame(Work::LIST_LIMIT + 5, $page1['total'] ?? -1, 'bulk total');
+    TestCase::assertTrue($page1['truncated'] ?? false, 'bulk truncated');
+    TestCase::assertSame(Work::LIST_LIMIT, count($page1['entries'] ?? []), 'bulk page size');
+    TestCase::assertSame('file:f000.txt', ($page1['entries'][0]['type'] ?? '') . ':' . ($page1['entries'][0]['name'] ?? ''), 'bulk first');
+    $page2 = Work::listing('bulk', Work::LIST_LIMIT);
+    TestCase::assertSame(5, count($page2['entries'] ?? []), 'bulk remainder');
+    TestCase::assertFalse($page2['truncated'] ?? true, 'bulk last page');
+    TestCase::assertSame(Work::LIST_LIMIT, $page2['offset'] ?? -1, 'bulk page2 offset');
+    TestCase::assertSame('file:f050.txt', ($page2['entries'][0]['type'] ?? '') . ':' . ($page2['entries'][0]['name'] ?? ''), 'bulk page2 first');
+    foreach (scandir($bulk) ?: [] as $name) {
+        if ($name === '.' || $name === '..') {
+            continue;
+        }
+        unlink($bulk . '/' . $name);
+    }
+    rmdir($bulk);
 
     kocoui_write_config(['files' => ['work_preview_max_mb' => 0]]);
     TestCase::assertFalse(Work::withinPreviewLimit(1), 'zero max blocks preview');

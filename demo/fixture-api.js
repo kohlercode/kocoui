@@ -96,26 +96,34 @@ function approvalState() {
   };
 }
 
-function workListing(rel) {
+function workListing(rel, offset = 0) {
   const rows = work.dirs[rel];
   if (!rows) return null;
   const base = import.meta.env.BASE_URL;
+  const entries = rows.map((row) => {
+    const path = rel ? `${rel}/${row.name}` : row.name;
+    const entry = { name: row.name, type: row.type, path, modified: now() };
+    if (row.type !== 'file') return entry;
+    return {
+      ...entry,
+      size: row.size,
+      mime: row.mime,
+      kind: row.kind,
+      text: !!row.text,
+      url: row.file ? `${base}${row.file}` : undefined,
+    };
+  });
+  const total = entries.length;
+  const start = Math.max(0, Math.min(offset, total));
+  const limit = 50;
+  const page = entries.slice(start, start + limit);
   return {
     path: rel,
-    truncated: false,
-    entries: rows.map((row) => {
-      const path = rel ? `${rel}/${row.name}` : row.name;
-      const entry = { name: row.name, type: row.type, path, modified: now() };
-      if (row.type !== 'file') return entry;
-      return {
-        ...entry,
-        size: row.size,
-        mime: row.mime,
-        kind: row.kind,
-        text: !!row.text,
-        url: row.file ? `${base}${row.file}` : undefined,
-      };
-    }),
+    truncated: start + page.length < total,
+    offset: start,
+    limit,
+    total,
+    entries: page,
   };
 }
 
@@ -146,8 +154,10 @@ function get(url, query = '') {
   }
   if (url === '/api/capabilities') return capabilities;
   if (url === '/api/work') {
-    const rel = new URLSearchParams(query).get('path') || '';
-    const page = workListing(rel);
+    const params = new URLSearchParams(query);
+    const rel = params.get('path') || '';
+    const offset = Math.max(0, Number(params.get('offset') || 0) || 0);
+    const page = workListing(rel, offset);
     if (!page) throw new ApiError(404, 'not_found', 'Folder not found');
     return page;
   }

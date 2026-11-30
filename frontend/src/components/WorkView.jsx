@@ -137,7 +137,9 @@ export function WorkView({ onAskAgent, onDirty }) {
   const [dirAbsolute, setDirAbsolute] = useState('');
   const [entries, setEntries] = useState(null);
   const [truncated, setTruncated] = useState(false);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
   const [actionError, setActionError] = useState('');
   const [selected, setSelected] = useState(null);
@@ -183,14 +185,18 @@ export function WorkView({ onAskAgent, onDirty }) {
   useEffect(() => {
     let cancel = false;
     setLoading(true);
+    setLoadingMore(false);
     setError('');
-    api('GET', `/api/work?path=${encodeURIComponent(path)}`).then(
+    setTruncated(false);
+    setTotal(0);
+    api('GET', `/api/work?path=${encodeURIComponent(path)}&offset=0`).then(
       (res) => {
         if (cancel) return;
         const list = res.entries || [];
         setEntries(list);
         setDirAbsolute(res.absolute || '');
         setTruncated(!!res.truncated);
+        setTotal(Number(res.total) || list.length);
         if (wantPath.current) {
           const found = list.find((entry) => entry.path === wantPath.current);
           wantPath.current = '';
@@ -208,6 +214,26 @@ export function WorkView({ onAskAgent, onDirty }) {
     });
     return () => { cancel = true; };
   }, [path, reload, t]);
+
+  async function loadMore() {
+    if (loading || loadingMore || !truncated || !entries) return;
+    setLoadingMore(true);
+    setActionError('');
+    try {
+      const res = await api('GET', `/api/work?path=${encodeURIComponent(path)}&offset=${entries.length}`);
+      const list = res.entries || [];
+      setEntries((prev) => {
+        const seen = new Set((prev || []).map((entry) => entry.path));
+        return [...(prev || []), ...list.filter((entry) => !seen.has(entry.path))];
+      });
+      setTruncated(!!res.truncated);
+      setTotal(Number(res.total) || 0);
+    } catch (e) {
+      setActionError(errorText(t, e));
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   useEffect(() => {
     if (!selected || !entries) return;
@@ -718,7 +744,21 @@ export function WorkView({ onAskAgent, onDirty }) {
               })}
             </div>
           )}
-          {truncated && <div class="p-3 small text-body-secondary">{t('work.truncated')}</div>}
+          {truncated && (
+            <div class="p-3 border-top">
+              <p class="small text-body-secondary mb-2">
+                {t('work.truncated', { shown: String(entries?.length || 0), total: String(total || 0) })}
+              </p>
+              <button
+                type="button"
+                class="btn btn-outline-secondary btn-sm"
+                disabled={loadingMore}
+                onClick={loadMore}
+              >
+                {loadingMore ? t('common.loading') : t('work.loadMore')}
+              </button>
+            </div>
+          )}
         </div>
         <div class="work-preview overflow-auto p-3">
           {!selected && <div class="text-body-secondary">{t('work.previewEmpty')}</div>}

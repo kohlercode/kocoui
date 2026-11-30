@@ -12,7 +12,8 @@ use KocoUI\Http\HttpError;
  */
 final class Work
 {
-    public const LIST_LIMIT = 500;
+    /** Max entries returned per folder listing page (keeps the UI from flooding thumbs/requests). */
+    public const LIST_LIMIT = 50;
     public const TEXT_LIMIT = 262144;
     public const NODE_LIMIT = 2000;
     public const TMP_PREFIX = '.kocoui-tmp-';
@@ -405,8 +406,18 @@ final class Work
         return ['path' => $rel, 'name' => $name, 'size' => $size];
     }
 
-    /** @return array{path:string,absolute:string,entries:list<array<string,mixed>>,truncated:bool}|null */
-    public static function listing(string $input): ?array
+    /**
+     * @return array{
+     *   path:string,
+     *   absolute:string,
+     *   entries:list<array<string,mixed>>,
+     *   truncated:bool,
+     *   offset:int,
+     *   limit:int,
+     *   total:int
+     * }|null
+     */
+    public static function listing(string $input, int $offset = 0): ?array
     {
         $rel = self::relative($input);
         $dir = self::directory($input);
@@ -470,15 +481,18 @@ final class Work
             $byType = $rank($a) <=> $rank($b);
             return $byType !== 0 ? $byType : strnatcasecmp($a['name'], $b['name']);
         });
-        $truncated = count($entries) > self::LIST_LIMIT;
-        if ($truncated) {
-            $entries = array_slice($entries, 0, self::LIST_LIMIT);
-        }
+        $total = count($entries);
+        $offset = max(0, min($offset, $total));
+        $page = array_slice($entries, $offset, self::LIST_LIMIT);
+        $next = $offset + count($page);
         return [
             'path' => $rel,
             'absolute' => $dir,
-            'entries' => $entries,
-            'truncated' => $truncated,
+            'entries' => array_values($page),
+            'truncated' => $next < $total,
+            'offset' => $offset,
+            'limit' => self::LIST_LIMIT,
+            'total' => $total,
         ];
     }
 

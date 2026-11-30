@@ -15,7 +15,8 @@ final class WorkController
     public static function listing(Request $req): never
     {
         $rel = self::path($req);
-        $page = Work::listing($rel) ?? throw new HttpError(404, 'not_found', 'Folder not found');
+        $offset = max(0, (int) ($req->query['offset'] ?? 0));
+        $page = Work::listing($rel, $offset) ?? throw new HttpError(404, 'not_found', 'Folder not found');
         Response::json($page);
     }
 
