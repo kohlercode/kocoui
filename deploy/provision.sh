@@ -171,7 +171,7 @@ fi
 
 log "gateway restart helper"
 # The web app cannot exec systemctl. It drops a stamp under var/run; this path
-# unit (root) restarts hermes-gateway and clears the stamp.
+# unit (root) clears the stamp, restarts hermes-gateway, then records the finish time.
 install -d -o "$APP_USER" -g "$APP_USER" -m 700 "$APP_ROOT/var/run"
 render "$T/kocoui-restart-gateway.sh" /usr/local/sbin/kocoui-restart-gateway
 chmod 700 /usr/local/sbin/kocoui-restart-gateway

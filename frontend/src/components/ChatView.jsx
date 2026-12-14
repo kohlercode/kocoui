@@ -12,6 +12,7 @@ import { deleteUpload, humanSize, uploadFile } from '../uploads.js';
 import { primeFileMeta, withAttachments } from '../media.js';
 import { FilesPanel, conversationFiles } from './FilesPanel.jsx';
 import { COMMANDS, commandText, parseSlash, resolveCommand } from '../commands.js';
+import { nextRestartWait, RESTART_WAIT_MS } from '../gatewayRestart.js';
 import { play } from '../sounds.js';
 
 export function ChatView({
@@ -248,18 +249,19 @@ export function ChatView({
     setMessages((m) => [...m, { id: `cmd-${Date.now()}`, role: 'system', content }]);
   }
 
-  async function waitForGateway(timeoutMs = 30000) {
+  async function waitForGateway(requestedAt) {
     const start = Date.now();
-    // Give the path unit a moment to tear the process down before we look for "up".
-    await new Promise((r) => setTimeout(r, 800));
-    while (Date.now() - start < timeoutMs) {
+    let state = { sawHealthDown: false };
+    while (Date.now() - start < RESTART_WAIT_MS) {
+      let status = null;
       try {
-        const res = await api('GET', '/api/gateway/status');
-        if (res.ok && !res.restart_pending) return true;
+        status = await api('GET', '/api/gateway/status');
       } catch {
-        // PHP itself can answer while Hermes is down; treat any failure as not ready.
+        // A failed poll is not proof the gateway stopped.
       }
-      await new Promise((r) => setTimeout(r, 700));
+      state = nextRestartWait(state, status, requestedAt);
+      if (state.ready) return true;
+      await new Promise((r) => setTimeout(r, 1000));
     }
     return false;
   }
@@ -347,9 +349,10 @@ export function ChatView({
           });
         };
         update(t('cmd.restart.working'));
-        await api('POST', '/api/gateway/restart');
+        const res = await api('POST', '/api/gateway/restart');
         update(t('cmd.restart.waiting'));
-        const ready = await waitForGateway();
+        const requestedAt = Number(res?.requested_at);
+        const ready = await waitForGateway(Number.isFinite(requestedAt) ? requestedAt : 0);
         update(ready ? t('cmd.restart.ready') : t('cmd.restart.timeout'));
         return;
       }

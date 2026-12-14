@@ -78,7 +78,9 @@ The composer records with the browser microphone and uploads the clip as an audi
 
 ## Gateway restart from the UI does nothing
 
-Restart is a stamp file under `app/var/run`. A root systemd path unit (`kocoui-restart-gateway.path`) notices it and restarts `hermes-gateway`. The PHP user never gets `exec` or sudo. `audit.sh` checks that the unit is enabled.
+Restart is a stamp file under `app/var/run`. A root systemd path unit (`kocoui-restart-gateway.path`) notices it and restarts `hermes-gateway`. The helper removes that stamp right away, so the path unit does not queue a second restart, and leaves `restart-gateway.busy` until `systemctl restart` returns. It writes `restart-gateway.done` only after that. The chat waits until that finish time is in, or until `/health` has gone down and come back, for up to three minutes. It does not treat the previous process as back just because the stamp disappeared. The PHP user never gets `exec` or sudo. `audit.sh` checks that the unit is enabled.
+
+A release deploy updates the chat wait. The helper itself changes only when `provision.sh` is run again. Until then, the chat still waits to see `/health` drop before it says the gateway is back.
 
 ## Idle warning modal never appears, or appears while you are working
 

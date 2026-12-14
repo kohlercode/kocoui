@@ -173,7 +173,7 @@ function get(url, query = '') {
   if (url === '/api/jobs') return jobList();
   if (url === '/api/persona') return persona;
   if (url === '/api/branding') return branding;
-  if (url === '/api/gateway/status') return { ok: true, restart_pending: false };
+  if (url === '/api/gateway/status') return { ok: true, restart_pending: false, restarted_at: 0 };
   const runMatch = url.match(/^\/api\/runs\/([^/]+)$/);
   if (runMatch && decodeURIComponent(runMatch[1]) === 'run_approval') {
     return { status: 'waiting_for_approval', approval: approvalState() };

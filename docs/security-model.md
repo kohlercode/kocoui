@@ -11,7 +11,7 @@ Signing in is still the front door of a machine. A signed-in user can ask the ag
 - Upload files and open files the agent has already produced, through the app's file routes.
 - Manage one work directory, when the operator has configured it. The app can create, rename, move, copy, delete, upload, and edit files inside that directory only. It does not follow symlinks.
 - Read and save the persona file `SOUL.md`, and restore the one previous copy the app keeps.
-- Ask the gateway to restart. The app writes a stamp file. A root unit restarts the service. PHP does not run shell commands for this.
+- Ask the gateway to restart. The app writes a stamp file. A root unit restarts the service and records when that restart finishes. PHP does not run shell commands for this.
 - Turn Web Push on for their own account. Payloads are status lines and links, not prompts or commands.
 
 There is no terminal or PTY endpoint in the web app. There is no self-registration and no password reset in the browser. Users are created with `bin/kocoui user:add`.

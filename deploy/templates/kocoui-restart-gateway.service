@@ -4,4 +4,6 @@ After=hermes-gateway.service
 
 [Service]
 Type=oneshot
+# Stay alive for the gateway's own start timeout. The chat waits 180s.
+TimeoutStartSec=infinity
 ExecStart=/usr/local/sbin/kocoui-restart-gateway

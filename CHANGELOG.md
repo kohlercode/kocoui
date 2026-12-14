@@ -4,6 +4,10 @@ Keep `Version::VERSION` in `app/src/Version.php` equal to `version` in `package.
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-14
+
+- `/restart` waits until the gateway process has actually restarted, for up to three minutes, while Hermes reconnects MCP servers. The chat says the gateway is back only after the new process is up. Existing installs need `provision.sh` again so the helper records when `systemctl restart` finishes.
+- Work folder listings are paginated, so a huge directory cannot flood the page.
 - A finished turn says why it stopped. Your own Stop stays "stopped by you". A stop from the agent service, a cut-off answer, and a gateway restart each get their own notice. Guidance that arrives after the answer is put back in the input field even when the live stream has already closed.
 - When Hermes reports a lost turn (`unknown`) and advertises `run_unknown_resolution`, the chat offers to discard that turn. The request sends only the admission id and generation Hermes already returned. Older Hermes builds never show the button.
 - An approval card is only built from an approval. A clarify prompt is left alone. An MCP tool with no command line shows its tool name. Extra fields on the approval event are not copied into the card.
