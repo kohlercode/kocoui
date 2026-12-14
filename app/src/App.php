@@ -120,6 +120,7 @@ final class App
         $r->add('POST', '/api/runs/{id}/approval', [ChatController::class, 'approve']);
         $r->add('POST', '/api/runs/{id}/steer', [ChatController::class, 'steer']);
         $r->add('POST', '/api/runs/{id}/stop', [ChatController::class, 'stop']);
+        $r->add('POST', '/api/runs/{id}/resolve-unknown', [ChatController::class, 'resolveUnknown']);
         $r->add('GET', '/api/push', [PushController::class, 'status']);
         $r->add('POST', '/api/push/subscribe', [PushController::class, 'subscribe']);
         $r->add('POST', '/api/push/unsubscribe', [PushController::class, 'unsubscribe']);

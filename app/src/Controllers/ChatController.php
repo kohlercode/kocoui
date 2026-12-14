@@ -8,6 +8,7 @@ use KocoUI\Config;
 use KocoUI\DeletedSessions;
 use KocoUI\Files;
 use KocoUI\Hermes\HermesClient;
+use KocoUI\RunView;
 use KocoUI\Push\Notifier;
 use KocoUI\Push\Subscriptions;
 use KocoUI\Push\WatchQueue;
@@ -140,20 +141,7 @@ final class ChatController
     public static function runStatus(Request $req, array $p): never
     {
         $res = (new HermesClient())->runStatus($p['id']);
-        $out = [
-            'run_id' => $res['run_id'] ?? $p['id'],
-            'status' => $res['status'] ?? null,
-        ];
-        $approval = Approval::fromHermesStatus($res);
-        if ($approval !== null) {
-            $out['approval'] = $approval;
-        }
-        foreach (['error', 'output'] as $k) {
-            if (array_key_exists($k, $res)) {
-                $out[$k] = $res[$k];
-            }
-        }
-        Response::json($out);
+        Response::json(RunView::fromHermes($res, $p['id']));
     }
 
     public static function runEvents(Request $req, array $p): never
@@ -221,6 +209,23 @@ final class ChatController
     public static function stop(Request $req, array $p): never
     {
         Response::json((new HermesClient())->stop($p['id']));
+    }
+
+    /** POST body is exactly {admission_id, execution_generation}. Hermes settles the lost turn. */
+    public static function resolveUnknown(Request $req, array $p): never
+    {
+        $body = $req->json();
+        $keys = array_keys($body);
+        sort($keys);
+        if ($keys !== ['admission_id', 'execution_generation']) {
+            throw new HttpError(400, 'invalid_input', 'Body must be admission_id and execution_generation');
+        }
+        $admission = RunView::admissionId($body['admission_id']);
+        $generation = Approval::generation($body['execution_generation']);
+        if ($admission === null || $generation === null) {
+            throw new HttpError(400, 'invalid_input', 'admission_id and execution_generation are required');
+        }
+        Response::json((new HermesClient())->resolveUnknown($p['id'], $admission, $generation));
     }
 
     /** @return list<string> */

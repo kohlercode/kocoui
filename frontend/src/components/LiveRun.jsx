@@ -87,20 +87,30 @@ export function LiveRun({ run, onApprove }) {
   );
 }
 
-export function RunNotice({ notice, onDismiss }) {
+export function RunNotice({ notice, onDismiss, onDiscard, canDiscard = false }) {
   const { t } = useI18n();
   const style = {
     cancelled: 'alert-secondary',
+    cancelled_service: 'alert-warning',
     failed: 'alert-danger',
+    failed_partial: 'alert-warning',
     interrupted: 'alert-warning',
     lost: 'alert-info',
     pending_steer: 'alert-info',
-  }[notice.kind];
+    unknown: 'alert-warning',
+  }[notice.kind] || 'alert-secondary';
+  const showDiscard = canDiscard && notice.kind === 'unknown' && notice.admission_id;
   return (
     <div class={`alert ${style} d-flex justify-content-between align-items-start gap-2`}>
       <div>
         <div>{t(`chat.notice.${notice.kind}`)}</div>
         {notice.error && <div class="small mt-1 font-monospace">{notice.error}</div>}
+        {showDiscard && (
+          <button type="button" class="btn btn-sm btn-warning mt-2" disabled={!!notice.discarding} onClick={onDiscard}>
+            {notice.discarding && <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>}
+            {t(notice.discarding ? 'chat.notice.unknown.working' : 'chat.notice.unknown.discard')}
+          </button>
+        )}
       </div>
       <button type="button" class="btn-close" aria-label="Close" onClick={onDismiss}></button>
     </div>

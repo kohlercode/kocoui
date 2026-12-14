@@ -1,7 +1,58 @@
 import { api } from './api.js';
 
-const TERMINAL = new Set(['completed', 'failed', 'cancelled', 'interrupted', 'lost']);
+const TERMINAL = new Set(['completed', 'failed', 'cancelled', 'interrupted', 'lost', 'unknown']);
 export const isTerminal = (status) => TERMINAL.has(status);
+
+function oneLine(value, max) {
+  if (typeof value !== 'string') return '';
+  const line = value.replace(/\s+/g, ' ').trim();
+  if (!line || /[\u0000-\u001F\u007F]/.test(line)) return '';
+  return line.length > max ? line.slice(0, max) : line;
+}
+
+/**
+ * Notice for a finished run. `pending` is a late steer to put back in the composer.
+ * Admission ids are included only so the UI can offer to discard a lost turn.
+ */
+export function finishNotice(final) {
+  const terminal = final?.terminal && typeof final.terminal === 'object' ? final.terminal : {};
+  const reason = oneLine(terminal.turn_exit_reason, 160);
+  const error = oneLine(terminal.error, 400);
+  const pending = typeof terminal.pending_steer === 'string' ? terminal.pending_steer.trim() : '';
+  const status = final?.status;
+  if (status === 'completed') {
+    return pending ? { kind: 'pending_steer', error: '', pending } : null;
+  }
+  if (status === 'cancelled') {
+    if (reason && !reason.startsWith('interrupted_by_user')) {
+      return { kind: 'cancelled_service', error: reason, pending };
+    }
+    return { kind: 'cancelled', error: '', pending };
+  }
+  if (status === 'failed' && terminal.partial === true) {
+    return { kind: 'failed_partial', error: reason || error, pending };
+  }
+  if (status === 'failed') {
+    return { kind: 'failed', error: error || reason, pending };
+  }
+  if (status === 'interrupted') {
+    return { kind: 'interrupted', error: error || reason, pending };
+  }
+  if (status === 'unknown') {
+    const admission = typeof terminal.admission_id === 'string' ? terminal.admission_id : '';
+    const generation = generationOf(terminal);
+    const usable = /^[A-Za-z0-9._:-]{1,128}$/.test(admission) && generation != null;
+    return {
+      kind: 'unknown',
+      error: '',
+      pending,
+      runId: final.runId || '',
+      admission_id: usable ? admission : '',
+      execution_generation: usable ? generation : undefined,
+    };
+  }
+  return { kind: status, error, pending };
+}
 
 function generationOf(raw, fallback) {
   const n = raw?.execution_generation ?? fallback;
@@ -13,14 +64,23 @@ function generationOf(raw, fallback) {
   return undefined;
 }
 
+function toolName(value) {
+  return typeof value === 'string' && /^[\w.-]{1,80}$/.test(value) ? value : '';
+}
+
 function normalizeApproval(raw, fallbackGeneration) {
   if (!raw || typeof raw !== 'object') return null;
   const request_id = raw.request_id || raw.prompt_id || '';
   const execution_generation = generationOf(raw, fallbackGeneration);
+  const command = typeof raw.command === 'string' && raw.command !== '' ? raw.command : toolName(raw.tool);
+  const choices = Array.isArray(raw.choices) ? raw.choices.filter((c) => typeof c === 'string') : [];
   return {
-    ...raw,
     request_id,
+    command,
+    description: typeof raw.description === 'string' ? raw.description : '',
+    choices,
     ...(execution_generation != null ? { execution_generation } : {}),
+    ...(raw.smart_denied ? { smart_denied: true } : {}),
   };
 }
 

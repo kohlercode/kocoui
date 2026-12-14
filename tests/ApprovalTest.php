@@ -46,4 +46,46 @@ return static function (): void {
         Approval::fromHermesStatus(['status' => 'waiting_for_approval', 'approval' => ['request_id' => 'req_old']])['request_id'] ?? null,
         'legacy approval object',
     );
+
+    TestCase::assertNull(
+        Approval::fromHermesStatus([
+            'status' => 'waiting_for_approval',
+            'pending_controls' => [['kind' => 'clarify', 'prompt_id' => 'c1']],
+        ]),
+        'clarify is not an approval',
+    );
+    TestCase::assertSame(
+        'pwd',
+        Approval::fromHermesStatus([
+            'status' => 'waiting_for_approval',
+            'pending_controls' => [['request_id' => 'old', 'command' => 'pwd']],
+        ])['command'] ?? null,
+        'untyped legacy row',
+    );
+    TestCase::assertSame(
+        'mcp_search',
+        Approval::fromHermesStatus([
+            'status' => 'waiting_for_approval',
+            'pending_controls' => [[
+                'kind' => 'approval',
+                'request_id' => 't1',
+                'tool' => 'mcp_search',
+                'description' => 'search',
+            ]],
+        ])['command'] ?? null,
+        'tool name when there is no command',
+    );
+    TestCase::assertSame(
+        'ls',
+        Approval::fromHermesStatus([
+            'status' => 'waiting_for_approval',
+            'pending_controls' => [[
+                'kind' => 'approval',
+                'request_id' => 't2',
+                'command' => 'ls',
+                'tool' => 'mcp_search',
+            ]],
+        ])['command'] ?? null,
+        'command wins over tool name',
+    );
 };

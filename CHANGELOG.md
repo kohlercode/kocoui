@@ -4,6 +4,11 @@ Keep `Version::VERSION` in `app/src/Version.php` equal to `version` in `package.
 
 ## [Unreleased]
 
+- A finished turn says why it stopped. Your own Stop stays "stopped by you". A stop from the agent service, a cut-off answer, and a gateway restart each get their own notice. Guidance that arrives after the answer is put back in the input field even when the live stream has already closed.
+- When Hermes reports a lost turn (`unknown`) and advertises `run_unknown_resolution`, the chat offers to discard that turn. The request sends only the admission id and generation Hermes already returned. Older Hermes builds never show the button.
+- An approval card is only built from an approval. A clarify prompt is left alone. An MCP tool with no command line shows its tool name. Extra fields on the approval event are not copied into the card.
+- `/reload mcp` does the same thing as `/reload-mcp`. If this Hermes has no reload API, the chat still says to use `/restart`.
+
 ## [1.6.0] - 2026-11-28
 
 - The Work view is a file manager for the configured work directory: create, rename, move, copy, delete, and upload. Text files open in an editor. Code uses a code editor. Markdown opens on the rendered preview and can switch to split or source. Files above `files.work_edit_max_mb` (default 2) stay a short preview.

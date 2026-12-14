@@ -62,6 +62,15 @@ final class HermesClient
         return $this->request('POST', '/v1/runs/' . rawurlencode($runId) . '/stop', []);
     }
 
+    /** Discard one lost admission. Body is exactly the two ids Hermes projected. */
+    public function resolveUnknown(string $runId, string $admissionId, int $generation): array
+    {
+        return $this->request('POST', '/v1/runs/' . rawurlencode($runId) . '/resolve-unknown', [
+            'admission_id' => $admissionId,
+            'execution_generation' => $generation,
+        ]);
+    }
+
     public function sessions(int $limit = 50, int $offset = 0): array
     {
         return $this->request('GET', '/api/sessions?' . http_build_query(['limit' => $limit, 'offset' => $offset]));

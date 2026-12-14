@@ -7,7 +7,7 @@ Signing in is still the front door of a machine. A signed-in user can ask the ag
 ## What a signed-in user can do
 
 - Send chat, steer or stop a run, and answer tool approvals (`once`, `session`, `always`, `deny`).
-- List models, toolsets, and skills, and manage scheduled jobs. The app does not list or edit MCP servers, does not read Hermes `config.yaml`, and does not show URLs, commands, or tokens. `/reload-mcp` only asks Hermes to reload when that API exists.
+- List models, toolsets, and skills, and manage scheduled jobs. The app does not list or edit MCP servers, does not read Hermes `config.yaml`, and does not show URLs, commands, or tokens. `/reload-mcp` and `/reload mcp` only ask Hermes to reload when that API exists.
 - Upload files and open files the agent has already produced, through the app's file routes.
 - Manage one work directory, when the operator has configured it. The app can create, rename, move, copy, delete, upload, and edit files inside that directory only. It does not follow symlinks.
 - Read and save the persona file `SOUL.md`, and restore the one previous copy the app keeps.

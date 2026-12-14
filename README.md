@@ -54,7 +54,7 @@ PHP is a deliberate choice. It is what most web servers already run, and the bac
 - Appearance panel: light/dark colors and a self-hosted font picker (ten Google Fonts plus System; more via `config.php`)
 - English, German, and Spanish
 - Optional Web Push when a reply or an approval is waiting, and a minimal installable PWA
-- Slash commands in the composer: `/help`, `/new`, `/status`, `/stop`, `/restart`, `/reload-mcp`
+- Slash commands in the composer: `/help`, `/new`, `/status`, `/stop`, `/restart`, `/reload-mcp`, `/reload mcp`
 
 <table>
   <tr>

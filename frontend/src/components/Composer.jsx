@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { useI18n } from '../i18n/index.js';
 import { errorText } from '../util.js';
 import { fileIcon, humanSize } from '../uploads.js';
-import { matchingCommands } from '../commands.js';
+import { commandText, matchingCommands } from '../commands.js';
 import { useVoiceRecorder } from '../recorder.js';
 
 function clock(total) {
@@ -143,7 +143,7 @@ export function Composer({ value, onChange, onSubmit, onVoice, onStop, busy, run
   const showMic = !voice.recording && !running && !typed && items.length === 0;
 
   function pickCommand(cmd) {
-    const text = `/${cmd.name}`;
+    const text = commandText(cmd);
     onChange(text);
     onSubmit(text);
   }
@@ -163,7 +163,7 @@ export function Composer({ value, onChange, onSubmit, onVoice, onStop, busy, run
       if (e.key === 'Tab') {
         e.preventDefault();
         const cmd = matches[active] || matches[0];
-        if (cmd) onChange(`/${cmd.name}`);
+        if (cmd) onChange(commandText(cmd));
         return;
       }
       if (e.key === 'Escape') {
@@ -229,7 +229,7 @@ export function Composer({ value, onChange, onSubmit, onVoice, onStop, busy, run
                   onClick={() => pickCommand(cmd)}
                   onMouseEnter={() => setActive(i)}
                 >
-                  <span class="command-menu-name">/{cmd.name}</span>
+                  <span class="command-menu-name">{commandText(cmd)}</span>
                   <span class="command-menu-desc text-body-secondary">{t(cmd.descKey)}</span>
                 </button>
               </li>

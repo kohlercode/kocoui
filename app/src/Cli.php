@@ -122,7 +122,7 @@ final class Cli
                     error_log('kocoui push watch: ' . $e->getMessage());
                     continue;
                 }
-                if (in_array($status, ['completed', 'failed', 'cancelled', 'interrupted', 'gone'], true)) {
+                if (in_array($status, ['completed', 'failed', 'cancelled', 'interrupted', 'unknown', 'gone'], true)) {
                     WatchQueue::forget((string) $row['run_id']);
                 }
             }

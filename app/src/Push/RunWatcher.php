@@ -15,12 +15,12 @@ use KocoUI\Http\HttpError;
  */
 final class RunWatcher
 {
-    private const TERMINAL = ['completed', 'failed', 'cancelled', 'interrupted'];
+    private const TERMINAL = ['completed', 'failed', 'cancelled', 'interrupted', 'unknown'];
 
     /**
      * One status poll for one queued run. Sends at most one push per (run_id, kind)
      * via Notifier::once(), which already de-duplicates.
-     * @return string 'running'|'waiting_for_approval'|'completed'|'failed'|'cancelled'|'interrupted'|'gone'
+     * @return string 'running'|'waiting_for_approval'|'completed'|'failed'|'cancelled'|'interrupted'|'unknown'|'gone'
      */
     public static function tick(string $runId, int $userId, string $sessionId): string
     {
@@ -57,6 +57,7 @@ final class RunWatcher
                 'completed' => 'Reply ready',
                 'failed' => 'Run failed',
                 'cancelled' => 'Run cancelled',
+                'unknown' => 'Run lost',
                 default => 'Run interrupted',
             };
             Notifier::once($userId, $runId, 'terminal:' . $status, [

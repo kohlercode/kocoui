@@ -36,17 +36,22 @@ final class Approval
             return null;
         }
         $pending = is_array($res['pending_controls'] ?? null) ? $res['pending_controls'] : [];
+        $fallback = null;
         foreach ($pending as $row) {
-            if (is_array($row) && ($row['kind'] ?? '') === 'approval') {
+            if (!is_array($row)) {
+                continue;
+            }
+            $kind = $row['kind'] ?? null;
+            if ($kind === 'approval') {
                 return self::card($row, $res);
             }
-        }
-        foreach ($pending as $row) {
-            if (is_array($row)) {
-                return self::card($row, $res);
+            // Older Hermes omits kind. A named kind that is not an approval
+            // (clarify, elicitation) must not become an Allow/Deny card.
+            if ($fallback === null && ($kind === null || $kind === '')) {
+                $fallback = $row;
             }
         }
-        return null;
+        return $fallback !== null ? self::card($fallback, $res) : null;
     }
 
     /** @return array{request_id:string, command:string, description:string, choices:list<string>, execution_generation?:int, smart_denied?:true} */
@@ -54,9 +59,13 @@ final class Approval
     {
         $id = (string) ($raw['request_id'] ?? $raw['prompt_id'] ?? '');
         $choices = array_values(array_filter((array) ($raw['choices'] ?? []), 'is_string'));
+        $command = (string) ($raw['command'] ?? '');
+        if ($command === '' && is_string($raw['tool'] ?? null) && preg_match('/^[\w.-]{1,80}$/', $raw['tool'])) {
+            $command = $raw['tool'];
+        }
         $out = [
             'request_id' => $id,
-            'command' => (string) ($raw['command'] ?? ''),
+            'command' => $command,
             'description' => (string) ($raw['description'] ?? ''),
             'choices' => $choices,
         ];

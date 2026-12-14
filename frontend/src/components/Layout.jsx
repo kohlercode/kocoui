@@ -101,6 +101,7 @@ export function Layout({ user, session = null, onLoggedOut }) {
   const settingsRef = useRef(null);
   const [models, setModels] = useState(null);
   const [limits, setLimits] = useState(null);
+  const [features, setFeatures] = useState({});
   const [debugBadge, setDebugBadge] = useState(debugBadgeEnabled);
   const [debugInfo, setDebugInfo] = useState({ server_ip: '', hermes_version: '' });
   const [chatDraft, setChatDraft] = useState('');
@@ -128,6 +129,7 @@ export function Layout({ user, session = null, onLoggedOut }) {
     loadSessions();
     api('GET', '/api/capabilities').then((r) => {
       setLimits(r.files || null);
+      setFeatures(r.features && typeof r.features === 'object' ? r.features : {});
       const debug = r.debug && typeof r.debug === 'object' ? r.debug : {};
       setDebugInfo({
         server_ip: typeof debug.server_ip === 'string' ? debug.server_ip : '',
@@ -559,6 +561,7 @@ export function Layout({ user, session = null, onLoggedOut }) {
               onRunFinished={loadSessions}
               onNewChat={() => select(null)}
               onDraftConsumed={() => setChatDraft('')}
+              canResolveUnknown={features.run_unknown_resolution === true}
             />
           </div>
           {view === 'tools' && <ToolsView />}

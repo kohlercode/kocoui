@@ -7,7 +7,12 @@ export const COMMANDS = [
   { name: 'stop', aliases: [], descKey: 'cmd.stop.desc' },
   { name: 'restart', aliases: [], descKey: 'cmd.restart.desc' },
   { name: 'reload-mcp', aliases: ['reload_mcp'], descKey: 'cmd.reloadMcp.desc' },
+  { name: 'reload', aliases: [], descKey: 'cmd.reload.desc', fill: '/reload mcp' },
 ];
+
+export function commandText(cmd) {
+  return cmd.fill || `/${cmd.name}`;
+}
 
 export function parseSlash(text) {
   const trimmed = text.trim();

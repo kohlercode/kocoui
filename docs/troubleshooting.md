@@ -16,13 +16,13 @@ Kocoui remembers deleted session ids and hides them, then deletes again. Tombsto
 
 ## MCP servers
 
-KocoUI does not list or edit MCP servers, and it does not read Hermes `config.yaml`. Add or repair servers with `hermes mcp` as the agent user, then restart `hermes-gateway` (`/restart` in KocoUI). Hermes 0.22.x usually has no `POST /v1/mcp/reload` on the API server, so the chat slash `/reload-mcp` in a CLI/TUI session is not the same as sending that text through KocoUI. When Hermes adds the reload API, KocoUI's `/reload-mcp` will call it.
+KocoUI does not list or edit MCP servers, and it does not read Hermes `config.yaml`. Add or repair servers with `hermes mcp` as the agent user, then restart `hermes-gateway` (`/restart` in KocoUI). Hermes 1.0's MCP screen belongs to the dashboard and the desktop app, not the API server on port 8642. That API still usually has no `POST /v1/mcp/reload`, so `/reload-mcp` and `/reload mcp` in KocoUI call it when it exists and otherwise tell you to use `/restart`.
 
 ## The skills page says unavailable
 
-Hermes 0.23.5 still crashes on `GET /v1/skills` because it passes `include_editorial=True` to `find_all_skills`, which only accepts `skip_disabled`. The same crash is in 0.21.5 and in upstream main from 2026-09-29. Kocoui treats that 5xx as "skills unavailable" so the rest of the UI keeps working.
+Some Hermes releases crash on `GET /v1/skills` because they pass `include_editorial=True` to `find_all_skills`, which only accepts `skip_disabled`. That crash is in 0.21.5 and 0.23.5. Kocoui treats that 5xx as "skills unavailable" so the rest of the UI keeps working. Hermes 1.0 may already have removed the bad argument.
 
-You can leave it that way. If you want the list, and a current Hermes release still has the bug, this one-line edit on the server removes the bad argument:
+Open the skills page first. Apply the edit below only when that page still says skills are unavailable and the installed `gateway/platforms/api_server.py` still contains `include_editorial=True`. If the line is already gone, skip the edit.
 
 ```bash
 cd /home/hermes/.hermes/hermes-agent

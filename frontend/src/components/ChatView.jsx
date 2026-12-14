@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../api.js';
 import { useI18n } from '../i18n/index.js';
-import { RunTracker, forgetRun, isTerminal, rememberRun, rememberedRun } from '../runs.js';
+import { RunTracker, finishNotice, forgetRun, isTerminal, rememberRun, rememberedRun } from '../runs.js';
 import { errorText, newIdempotencyKey } from '../util.js';
 import { modelChoices, storeModel, storedModel } from '../models.js';
 import { Message } from './Message.jsx';
@@ -11,7 +11,7 @@ import { hasFiles, useAttachments } from '../attachments.js';
 import { deleteUpload, humanSize, uploadFile } from '../uploads.js';
 import { primeFileMeta, withAttachments } from '../media.js';
 import { FilesPanel, conversationFiles } from './FilesPanel.jsx';
-import { COMMANDS, parseSlash, resolveCommand } from '../commands.js';
+import { COMMANDS, commandText, parseSlash, resolveCommand } from '../commands.js';
 import { play } from '../sounds.js';
 
 export function ChatView({
@@ -23,6 +23,7 @@ export function ChatView({
   onRunFinished,
   onNewChat,
   onDraftConsumed,
+  canResolveUnknown = false,
 }) {
   const { t } = useI18n();
   const attachments = useAttachments(limits);
@@ -67,14 +68,10 @@ export function ChatView({
       await loadMessages(sid);
       tracker.current = null;
       setRun(null);
-      const pending = final.terminal?.pending_steer;
-      if (final.status !== 'completed') {
-        setNotice({ kind: final.status, error: final.terminal?.error || '' });
-      } else {
-        play('reply');
-        if (pending) setNotice({ kind: 'pending_steer' });
-      }
-      if (pending) setDraft((d) => d || pending);
+      const built = finishNotice(final);
+      if (final.status === 'completed') play('reply');
+      if (built) setNotice(built);
+      if (built?.pending) setDraft((d) => d || built.pending);
       onRunFinished();
     });
     tracker.current = tr;
@@ -267,12 +264,50 @@ export function ChatView({
     return false;
   }
 
+  async function reloadMcp() {
+    if (running) {
+      noteSystem(t('cmd.reloadMcp.busy'));
+      return;
+    }
+    noteSystem(t('cmd.reloadMcp.working'));
+    try {
+      const res = await api('POST', '/api/mcp/reload');
+      noteSystem(t('cmd.reloadMcp.done', {
+        servers: res.servers ?? 0,
+        tools: res.tools ?? 0,
+      }));
+    } catch (e) {
+      if (e?.code === 'mcp_reload_unavailable') {
+        noteSystem(t('cmd.reloadMcp.unavailable'));
+        return;
+      }
+      throw e;
+    }
+  }
+
+  async function discardUnknown() {
+    if (!notice?.admission_id || !notice.runId || notice.discarding) return;
+    setNotice({ ...notice, discarding: true });
+    try {
+      await api('POST', `/api/runs/${encodeURIComponent(notice.runId)}/resolve-unknown`, {
+        admission_id: notice.admission_id,
+        execution_generation: notice.execution_generation,
+      });
+      if (sessionId) await loadMessages(sessionId);
+      setNotice({ kind: 'interrupted', error: '', pending: '' });
+    } catch (e) {
+      setNotice({ ...notice, discarding: false });
+      setError(errorText(t, e));
+      play('error');
+    }
+  }
+
   async function runCommand(name, args) {
     switch (name) {
       case 'help': {
         const lines = COMMANDS.map((c) => {
           const aliases = c.aliases.length ? ` (${c.aliases.map((a) => `/${a}`).join(', ')})` : '';
-          return `/${c.name}${aliases} — ${t(c.descKey)}`;
+          return `${commandText(c)}${aliases} — ${t(c.descKey)}`;
         });
         noteSystem(`${t('cmd.help.title')}\n${lines.join('\n')}`);
         return;
@@ -318,27 +353,16 @@ export function ChatView({
         update(ready ? t('cmd.restart.ready') : t('cmd.restart.timeout'));
         return;
       }
-      case 'reload-mcp': {
-        if (running) {
-          noteSystem(t('cmd.reloadMcp.busy'));
+      case 'reload':
+        if (args.toLowerCase() !== 'mcp') {
+          noteSystem(t('cmd.reload.usage'));
           return;
         }
-        noteSystem(t('cmd.reloadMcp.working'));
-        try {
-          const res = await api('POST', '/api/mcp/reload');
-          noteSystem(t('cmd.reloadMcp.done', {
-            servers: res.servers ?? 0,
-            tools: res.tools ?? 0,
-          }));
-        } catch (e) {
-          if (e?.code === 'mcp_reload_unavailable') {
-            noteSystem(t('cmd.reloadMcp.unavailable'));
-            return;
-          }
-          throw e;
-        }
+        await reloadMcp();
         return;
-      }
+      case 'reload-mcp':
+        await reloadMcp();
+        return;
       default:
         noteSystem(t('cmd.unknown', { name }));
     }
@@ -409,7 +433,14 @@ export function ChatView({
             <Message key={m.id} message={m} />
           ))}
           {run && <LiveRun run={run} onApprove={approve} />}
-          {notice && <RunNotice notice={notice} onDismiss={() => setNotice(null)} />}
+          {notice && (
+            <RunNotice
+              notice={notice}
+              canDiscard={canResolveUnknown}
+              onDiscard={discardUnknown}
+              onDismiss={() => setNotice(null)}
+            />
+          )}
           {error && (
             <div class="alert alert-danger d-flex justify-content-between align-items-start">
               <span>{error}</span>
