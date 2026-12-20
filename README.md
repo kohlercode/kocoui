@@ -48,7 +48,7 @@ PHP is a deliberate choice. It is what most web servers already run, and the bac
 - Steer a running turn, or stop it
 - Model picker, tools and skills list, scheduled jobs
 - Uploads (button, drag and drop, paste) and files the agent sends back, with an album and a lightbox
-- Read-only Work view of one directory the agent writes, off until that directory is configured
+- Work view: a file manager for one directory the agent writes, off until that directory is configured
 - Persona page that edits Hermes `SOUL.md` in place
 - Branding page (Settings) for app name, PWA/navbar icons, and default light/dark color schemes
 - Appearance panel: light/dark colors and a self-hosted font picker (ten Google Fonts plus System; more via `config.php`)
