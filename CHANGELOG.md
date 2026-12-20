@@ -4,6 +4,15 @@ Keep `Version::VERSION` in `app/src/Version.php` equal to `version` in `package.
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-20
+
+- The chat column, composer, and header share one width. The composer is a floating card. An empty field stays one row. The idle hint mentions slash commands.
+- Assistant replies sit on the page background. User messages use a quieter bubble. Approval, Stop, and error chrome stay loud.
+- Sidebar rows are inset, with a clearer selected state. New conversation stays readable at the minimum width. Rename and delete appear on hover, keyboard focus, and touch.
+- Desktop views are a segmented control. On a phone they open from a Views menu. Sign out lives in Settings. Tooltips hide after a click.
+- Jobs use cards on small screens. Markdown tables are lighter. Fenced code in chat is highlighted and has a copy button.
+- The model-unavailable message points at the composer. The README describes the Work view as a file manager. Screenshots show the demo, not a live install.
+
 ## [1.7.0] - 2026-12-14
 
 - `/restart` waits until the gateway process has actually restarted, for up to three minutes, while Hermes reconnects MCP servers. The chat says the gateway is back only after the new process is up. Existing installs need `provision.sh` again so the helper records when `systemctl restart` finishes.
