@@ -30,7 +30,7 @@ export function LanguageSelect({ className = '' }) {
     <div class={`dropdown ${className}`} ref={ref}>
       <button
         type="button"
-        class="btn btn-outline-secondary"
+        class="btn nav-ghost"
         ref={buttonRef}
         aria-expanded={open}
         aria-haspopup="menu"

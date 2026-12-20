@@ -38,38 +38,69 @@ export function JobsView() {
           <div class="text-body-secondary small">{t('jobs.empty')}</div>
         )}
         {state.data.length > 0 && (
-          <div class="table-responsive">
-            <table class="table table-sm align-middle">
-              <thead>
-                <tr>
-                  <th>{t('jobs.name')}</th>
-                  <th>{t('jobs.schedule')}</th>
-                  <th>{t('jobs.next')}</th>
-                  <th>{t('jobs.last')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {state.data.map((j) => (
-                  <tr key={j.id} class={j.enabled ? '' : 'text-body-secondary'}>
-                    <td>
-                      {j.name || j.id}
-                      {!j.enabled && <span class="badge text-bg-secondary ms-1">{t('jobs.paused')}</span>}
-                    </td>
-                    <td><code>{j.schedule}</code></td>
-                    <td>{formatTime(lang, j.next_run_at)}</td>
-                    <td>
+          <>
+            <div class="table-responsive d-none d-md-block">
+              <table class="table table-sm align-middle">
+                <thead>
+                  <tr>
+                    <th>{t('jobs.name')}</th>
+                    <th>{t('jobs.schedule')}</th>
+                    <th>{t('jobs.next')}</th>
+                    <th>{t('jobs.last')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {state.data.map((j) => (
+                    <tr key={j.id} class={j.enabled ? '' : 'text-body-secondary'}>
+                      <td>
+                        {j.name || j.id}
+                        {!j.enabled && <span class="badge text-bg-secondary ms-1">{t('jobs.paused')}</span>}
+                      </td>
+                      <td><code>{j.schedule}</code></td>
+                      <td>{formatTime(lang, j.next_run_at)}</td>
+                      <td>
+                        {formatTime(lang, j.last_run_at)}
+                        {j.last_status && (
+                          <span class={`badge ms-1 ${j.last_status === 'error' ? 'text-bg-danger' : 'text-bg-success'}`}>
+                            {j.last_status}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div class="jobs-cards d-md-none">
+              {state.data.map((j) => (
+                <article key={j.id} class={`jobs-card ${j.enabled ? '' : 'text-body-secondary'}`}>
+                  <div class="jobs-card-name">
+                    {j.name || j.id}
+                    {!j.enabled && <span class="badge text-bg-secondary ms-1">{t('jobs.paused')}</span>}
+                  </div>
+                  <div class="jobs-card-row">
+                    <span class="jobs-card-label">{t('jobs.schedule')}</span>
+                    <code>{j.schedule}</code>
+                  </div>
+                  <div class="jobs-card-row">
+                    <span class="jobs-card-label">{t('jobs.next')}</span>
+                    <span>{formatTime(lang, j.next_run_at)}</span>
+                  </div>
+                  <div class="jobs-card-row">
+                    <span class="jobs-card-label">{t('jobs.last')}</span>
+                    <span>
                       {formatTime(lang, j.last_run_at)}
                       {j.last_status && (
                         <span class={`badge ms-1 ${j.last_status === 'error' ? 'text-bg-danger' : 'text-bg-success'}`}>
                           {j.last_status}
                         </span>
                       )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    </span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </>
         )}
       </div>
     </div>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useI18n } from '../i18n/index.js';
 import { relativeTime } from '../util.js';
+import { useTooltip } from '../useTooltip.js';
 
 const STORAGE_KEY = 'kocoui.sessionSections';
 const PIN_KEY = 'kocoui.pinnedSessions';
@@ -45,6 +46,9 @@ export function SessionList({ sessions, loading, error, activeId, onSelect, onNe
   const [query, setQuery] = useState('');
   const searchBtn = useRef(null);
   const searchInput = useRef(null);
+  const newBtn = useRef(null);
+  const [menuId, setMenuId] = useState(null);
+  useTooltip(newBtn, t('sessions.new'));
   const expandedFor = useRef(null);
   const needle = query.trim().toLocaleLowerCase();
   const filtering = needle !== '';
@@ -65,6 +69,16 @@ export function SessionList({ sessions, loading, error, activeId, onSelect, onNe
   useEffect(() => {
     if (searchOpen) searchInput.current?.focus();
   }, [searchOpen]);
+
+  useEffect(() => {
+    if (!menuId) return undefined;
+    function close(e) {
+      if (e.target.closest?.('.session-more')) return;
+      setMenuId(null);
+    }
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [menuId]);
 
   useEffect(() => {
     if (!activeId || expandedFor.current === activeId) return;
@@ -123,6 +137,7 @@ export function SessionList({ sessions, loading, error, activeId, onSelect, onNe
   }
 
   function row(s) {
+    const menuOpen = menuId === s.id;
     return (
       <li
         key={s.id}
@@ -147,25 +162,57 @@ export function SessionList({ sessions, loading, error, activeId, onSelect, onNe
           <>
             <div class="d-flex justify-content-between align-items-start gap-2">
               <div class="text-truncate fw-medium">{s.title || s.preview || t('sessions.untitled')}</div>
-              {s.id === activeId && (
-                <div class="d-flex gap-1 flex-shrink-0">
-                  <button
-                    type="button"
-                    class="btn btn-link btn-sm p-0 session-action"
-                    onClick={(e) => togglePin(s, e)}
-                    title={pinnedSet.has(s.id) ? t('sessions.unpin') : t('sessions.pin')}
-                    aria-label={pinnedSet.has(s.id) ? t('sessions.unpin') : t('sessions.pin')}
-                  >
-                    <i class={`bi ${pinnedSet.has(s.id) ? 'bi-pin-angle-fill' : 'bi-pin-angle'}`} aria-hidden="true"></i>
-                  </button>
-                  <button type="button" class="btn btn-link btn-sm p-0 session-action" onClick={(e) => startEdit(s, e)} title={t('sessions.rename')}>
-                    <i class="bi bi-pencil" aria-hidden="true"></i>
-                  </button>
-                  <button type="button" class="btn btn-link btn-sm p-0 session-action" onClick={(e) => remove(s, e)} title={t('sessions.delete')}>
-                    <i class="bi bi-trash" aria-hidden="true"></i>
-                  </button>
-                </div>
-              )}
+              <div class="session-actions">
+                <button
+                  type="button"
+                  class="btn btn-link btn-sm p-0 session-action"
+                  onClick={(e) => togglePin(s, e)}
+                  title={pinnedSet.has(s.id) ? t('sessions.unpin') : t('sessions.pin')}
+                  aria-label={pinnedSet.has(s.id) ? t('sessions.unpin') : t('sessions.pin')}
+                >
+                  <i class={`bi ${pinnedSet.has(s.id) ? 'bi-pin-angle-fill' : 'bi-pin-angle'}`} aria-hidden="true"></i>
+                </button>
+                <button type="button" class="btn btn-link btn-sm p-0 session-action" onClick={(e) => startEdit(s, e)} title={t('sessions.rename')} aria-label={t('sessions.rename')}>
+                  <i class="bi bi-pencil" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="btn btn-link btn-sm p-0 session-action" onClick={(e) => remove(s, e)} title={t('sessions.delete')} aria-label={t('sessions.delete')}>
+                  <i class="bi bi-trash" aria-hidden="true"></i>
+                </button>
+              </div>
+              <div class="dropdown session-more">
+                <button
+                  type="button"
+                  class="btn btn-link btn-sm p-0 session-action"
+                  aria-label={t('sessions.actions')}
+                  aria-expanded={menuOpen}
+                  aria-haspopup="menu"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setMenuId((cur) => (cur === s.id ? null : s.id));
+                  }}
+                >
+                  <i class="bi bi-three-dots" aria-hidden="true"></i>
+                </button>
+                {menuOpen && (
+                  <ul class="dropdown-menu dropdown-menu-end show" role="menu">
+                    <li>
+                      <button type="button" class="dropdown-item" role="menuitem" onClick={(e) => { setMenuId(null); togglePin(s, e); }}>
+                        {pinnedSet.has(s.id) ? t('sessions.unpin') : t('sessions.pin')}
+                      </button>
+                    </li>
+                    <li>
+                      <button type="button" class="dropdown-item" role="menuitem" onClick={(e) => { setMenuId(null); startEdit(s, e); }}>
+                        {t('sessions.rename')}
+                      </button>
+                    </li>
+                    <li>
+                      <button type="button" class="dropdown-item" role="menuitem" onClick={(e) => { setMenuId(null); remove(s, e); }}>
+                        {t('sessions.delete')}
+                      </button>
+                    </li>
+                  </ul>
+                )}
+              </div>
             </div>
             <div class="small session-meta">
               {relativeTime(lang, s.last_active || s.started_at)}
@@ -196,7 +243,7 @@ export function SessionList({ sessions, loading, error, activeId, onSelect, onNe
         {expanded && (
           items.length === 0
             ? <div class="session-section-empty">{t('sessions.sectionEmpty')}</div>
-            : <ul class="list-group list-group-flush">{items.map(row)}</ul>
+            : <ul class="list-group list-group-flush session-list">{items.map(row)}</ul>
         )}
       </div>
     );
@@ -210,14 +257,14 @@ export function SessionList({ sessions, loading, error, activeId, onSelect, onNe
     <div class="d-flex flex-column h-100">
       <div class="p-2 border-bottom d-flex flex-column gap-2">
         <div class="d-flex gap-2">
-          <button class="btn btn-primary btn-sm flex-grow-1 min-w-0 text-truncate" onClick={onNew}>
-            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
-            {t('sessions.new')}
+          <button ref={newBtn} class="btn btn-primary btn-sm flex-grow-1 min-w-0 sessions-new-btn" onClick={onNew} aria-label={t('sessions.new')}>
+            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+            <span class="sessions-new-label text-truncate">{t('sessions.new')}</span>
           </button>
           <button
             ref={searchBtn}
             type="button"
-            class={`btn btn-sm flex-shrink-0 ${searchOpen ? 'btn-secondary' : 'btn-outline-secondary'}`}
+            class={`btn btn-sm flex-shrink-0 ${searchOpen ? 'btn-secondary' : 'nav-ghost'}`}
             onClick={toggleSearch}
             title={t('sessions.search')}
             aria-label={t('sessions.search')}
@@ -226,7 +273,7 @@ export function SessionList({ sessions, loading, error, activeId, onSelect, onNe
           >
             <i class="bi bi-search" aria-hidden="true"></i>
           </button>
-          <button type="button" class="btn btn-outline-secondary btn-sm flex-shrink-0" onClick={onReload} title={t('sessions.reload')} aria-label={t('sessions.reload')}>
+          <button type="button" class="btn nav-ghost btn-sm flex-shrink-0" onClick={onReload} title={t('sessions.reload')} aria-label={t('sessions.reload')}>
             <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
           </button>
         </div>

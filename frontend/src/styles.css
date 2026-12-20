@@ -46,6 +46,54 @@ body,
   left: auto;
 }
 
+.app-navbar {
+  background: var(--k-surface);
+}
+
+.nav-ghost {
+  border: 0;
+  background: transparent;
+  color: var(--bs-secondary-color);
+}
+
+.nav-ghost:hover,
+.nav-ghost:focus-visible,
+.nav-ghost[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--k-text) 8%, transparent);
+  color: var(--k-text);
+}
+
+.nav-ghost:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--k-primary) 35%, transparent);
+}
+
+.view-switch {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.18rem;
+  border-radius: 0.65rem;
+  background: color-mix(in srgb, var(--k-text) 7%, var(--k-bg));
+}
+
+.view-switch .btn {
+  border: 0;
+  background: transparent;
+  color: var(--bs-secondary-color);
+}
+
+.view-switch .btn.is-active {
+  background: var(--k-surface);
+  color: var(--k-text);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--k-text) 12%, transparent);
+}
+
+.view-switch .btn:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--k-primary) 35%, transparent);
+}
+
 .app-version {
   color: var(--k-primary);
   font-size: 0.75rem;
@@ -84,6 +132,8 @@ body,
   position: relative;
   width: 290px;
   flex-shrink: 0;
+  container-type: inline-size;
+  background: color-mix(in srgb, var(--k-text) 4%, var(--k-bg));
 }
 
 .sidebar.is-resizing {
@@ -108,8 +158,28 @@ body,
   background: color-mix(in srgb, var(--k-primary) 45%, transparent);
 }
 
+.session-list {
+  padding: 0.35rem 0.5rem 0.75rem;
+}
+
 .session-item {
   cursor: pointer;
+  margin: 0.1rem 0;
+  border: 0 !important;
+  border-radius: 0.5rem !important;
+  background: transparent;
+  color: var(--k-text);
+}
+
+.session-item:hover,
+.session-item:focus-visible {
+  background: color-mix(in srgb, var(--k-text) 6%, transparent);
+}
+
+.session-item.active {
+  background: color-mix(in srgb, var(--k-primary) 16%, var(--k-surface));
+  color: var(--k-text);
+  font-weight: 600;
 }
 
 .session-meta {
@@ -118,7 +188,34 @@ body,
 
 .session-item.active .session-meta,
 .session-item.active .session-action {
-  color: color-mix(in srgb, var(--k-on-primary) 82%, transparent);
+  color: var(--bs-secondary-color);
+}
+
+.session-actions {
+  display: flex;
+  gap: 0.15rem;
+  flex-shrink: 0;
+}
+
+.session-more {
+  display: none;
+}
+
+@media (hover: hover) {
+  .session-item:not(:hover):not(:focus-within) .session-actions {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+@media (hover: none) {
+  .session-item:not(.active) .session-actions {
+    display: none;
+  }
+
+  .session-item:not(.active) .session-more {
+    display: inline-flex;
+  }
 }
 
 .session-section-toggle {
@@ -126,15 +223,28 @@ body,
   align-items: center;
   gap: 0.35rem;
   width: 100%;
-  padding: 0.4rem 0.75rem;
+  margin-top: 0.65rem;
+  padding: 0.35rem 0.7rem;
   border: 0;
-  border-bottom: 1px solid var(--bs-border-color);
-  background: color-mix(in srgb, var(--k-text) 5%, var(--k-bg));
+  background: transparent;
   color: var(--bs-secondary-color);
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.02em;
   text-align: left;
+}
+
+.sessions-new-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+@container (max-width: 240px) {
+  .sessions-new-label {
+    display: none;
+  }
 }
 
 .session-section-toggle:hover {
@@ -199,6 +309,18 @@ body,
   max-width: 860px;
 }
 
+.chat-stage {
+  background: var(--k-bg);
+}
+
+.chat-toolbar {
+  background: transparent;
+}
+
+.chat-files-btn {
+  border-color: color-mix(in srgb, var(--k-text) 18%, var(--k-bg));
+}
+
 .bubble {
   padding: 0.6rem 0.9rem;
   border-radius: 1rem;
@@ -208,15 +330,16 @@ body,
 .bubble-user {
   max-width: 85%;
   white-space: pre-wrap;
-  background: var(--bs-primary);
-  color: var(--k-on-primary);
+  background: color-mix(in srgb, var(--k-primary) 18%, var(--k-surface));
+  color: var(--k-text);
   border-bottom-right-radius: 0.25rem;
 }
 
 .bubble-agent {
-  background: var(--bs-tertiary-bg);
-  border: 1px solid var(--bs-border-color-translucent);
-  border-bottom-left-radius: 0.25rem;
+  padding: 0.15rem 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
 }
 
 button.copy-reply {
@@ -245,29 +368,82 @@ button.copy-reply.copied {
 .md pre,
 .tool-result pre,
 .approval-command {
-  background: var(--bs-body-bg);
-  border: 1px solid var(--bs-border-color);
-  border-radius: 0.375rem;
+  background: color-mix(in srgb, var(--k-text) 4%, var(--k-bg));
+  border: 1px solid color-mix(in srgb, var(--k-text) 8%, var(--k-bg));
+  border-radius: 0.6rem;
   padding: 0.6rem;
   overflow-x: auto;
   white-space: pre-wrap;
   word-break: break-word;
 }
 
+.md pre {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
 .md pre code {
   white-space: pre-wrap;
 }
 
+.md-code {
+  position: relative;
+  margin: 0.75rem 0;
+}
+
+.md-code-bar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.2rem;
+}
+
+.md-code-lang {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--bs-secondary-color);
+  text-transform: lowercase;
+}
+
+.md-code-copy {
+  border: 0;
+  background: transparent;
+  color: var(--bs-secondary-color);
+  padding: 0.1rem 0.3rem;
+  line-height: 1;
+}
+
+.md-code-copy:hover,
+.md-code-copy:focus-visible {
+  color: var(--k-text);
+}
+
+.md-code-copy:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--k-primary) 35%, transparent);
+}
+
 .md table {
+  display: block;
   width: 100%;
   margin-bottom: 1rem;
   border-collapse: collapse;
+  overflow-x: auto;
 }
 
 .md th,
 .md td {
-  border: 1px solid var(--bs-border-color);
-  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-bottom: 1px solid var(--bs-border-color);
+  padding: 0.5rem 0.75rem;
+}
+
+.md th {
+  color: var(--bs-secondary-color);
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 
 .md img {
@@ -339,14 +515,35 @@ button.copy-reply.copied {
   font-size: 0.85rem;
 }
 
+.composer-dock {
+  padding: 0.35rem 0 0.85rem;
+  background: linear-gradient(to top, var(--k-bg) 70%, transparent);
+}
+
+.composer-shell {
+  padding: 0.15rem 0 0;
+}
+
 .composer-box {
   display: flex;
   align-items: flex-end;
   gap: 0.35rem;
-  padding: 0.35rem;
+  padding: 0.4rem;
   border: 1px solid var(--bs-border-color);
-  border-radius: 1.6rem;
+  border-radius: 1.15rem;
   background: var(--k-surface);
+  box-shadow: 0 0.35rem 1.1rem color-mix(in srgb, var(--k-text) 8%, transparent);
+}
+
+.composer-box.is-expanded {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  align-items: end;
+}
+
+.composer-box.is-expanded textarea {
+  grid-column: 1 / -1;
+  align-self: stretch;
 }
 
 .composer-box:focus-within {
@@ -372,6 +569,10 @@ button.copy-reply.copied {
   line-height: 1.45rem;
   background: transparent;
   box-shadow: none;
+}
+
+.composer-box.is-expanded textarea {
+  width: 100%;
 }
 
 .composer-box textarea:focus,
@@ -1336,6 +1537,84 @@ button.copy-reply.copied {
     flex: 1 1 0;
     min-width: 0;
   }
+}
+
+.jobs-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.jobs-card {
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.7rem;
+  background: var(--k-surface);
+}
+
+.jobs-card-name {
+  font-weight: 600;
+}
+
+.jobs-card-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.3rem;
+  font-size: 0.85rem;
+}
+
+.jobs-card-label {
+  color: var(--bs-secondary-color);
+}
+
+.md .hljs {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+}
+
+.md .hljs-comment,
+.md .hljs-quote {
+  color: color-mix(in srgb, var(--k-text) 55%, var(--k-bg));
+}
+
+.md .hljs-keyword,
+.md .hljs-selector-tag,
+.md .hljs-literal,
+.md .hljs-section,
+.md .hljs-link {
+  color: color-mix(in srgb, var(--k-primary) 78%, var(--k-text));
+}
+
+.md .hljs-string,
+.md .hljs-attr,
+.md .hljs-template-tag,
+.md .hljs-template-variable {
+  color: color-mix(in srgb, var(--k-success) 72%, var(--k-text));
+}
+
+.md .hljs-number,
+.md .hljs-symbol,
+.md .hljs-bullet,
+.md .hljs-meta {
+  color: color-mix(in srgb, var(--k-warning) 70%, var(--k-text));
+}
+
+.md .hljs-title,
+.md .hljs-title.function_,
+.md .hljs-title.class_,
+.md .hljs-built_in,
+.md .hljs-type {
+  color: color-mix(in srgb, var(--k-info) 70%, var(--k-text));
+}
+
+.md .hljs-deletion {
+  color: var(--k-danger);
+}
+
+.md .hljs-addition {
+  color: var(--k-success);
 }
 
 /* Idle / absolute session warning (SessionWarning.jsx) */

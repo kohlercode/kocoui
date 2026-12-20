@@ -1,4 +1,6 @@
+import { useEffect, useMemo, useRef } from 'preact/hooks';
 import { renderMarkdown } from '../markdown.js';
+import { enhanceMarkdown } from '../chatMarkdown.js';
 import { useI18n } from '../i18n/index.js';
 import { extractFiles } from '../media.js';
 import { MediaGallery } from './MediaGallery.jsx';
@@ -26,7 +28,25 @@ function textContent(content) {
 }
 
 export function Markdown({ text }) {
-  return <div class="md" dangerouslySetInnerHTML={{ __html: renderMarkdown(text) }} />;
+  const { t } = useI18n();
+  const ref = useRef(null);
+  const html = useMemo(() => renderMarkdown(text), [text]);
+  const copy = t('chat.codeCopy');
+  const copied = t('chat.codeCopied');
+
+  useEffect(() => {
+    let cancelled = false;
+    const node = ref.current;
+    if (!node) return undefined;
+    enhanceMarkdown(node, { copy, copied }).then(() => {
+      if (cancelled) return;
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [html, copy, copied]);
+
+  return <div class="md" ref={ref} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
 export function Message({ message }) {

@@ -67,15 +67,36 @@ export function languageForName(name) {
   return EXT_LANG[ext] || 'plaintext';
 }
 
+const FENCE_ALIAS = {
+  js: 'javascript', mjs: 'javascript', cjs: 'javascript', jsx: 'javascript',
+  ts: 'typescript', tsx: 'typescript',
+  py: 'python', rb: 'ruby', rs: 'rust',
+  sh: 'bash', shell: 'bash', zsh: 'bash',
+  yml: 'yaml', md: 'markdown', html: 'xml', svg: 'xml',
+  txt: 'plaintext', text: 'plaintext',
+};
+
+export function languageForFence(name) {
+  const key = String(name || '').replace(/^language-/, '').trim().toLowerCase();
+  if (!key) return 'plaintext';
+  return FENCE_ALIAS[key] || EXT_LANG[key] || key;
+}
+
 /** @returns {Promise<{ html: string, language: string }>} */
-export async function highlightCode(code, name) {
+export async function highlightLanguage(code, language) {
   const hljs = await loadHljs();
-  const language = languageForName(name);
+  const lang = languageForFence(language);
+  const use = hljs.getLanguage(lang) ? lang : 'plaintext';
   try {
-    const result = hljs.highlight(String(code ?? ''), { language, ignoreIllegals: true });
-    return { html: result.value, language };
+    const result = hljs.highlight(String(code ?? ''), { language: use, ignoreIllegals: true });
+    return { html: result.value, language: use };
   } catch {
     const result = hljs.highlight(String(code ?? ''), { language: 'plaintext', ignoreIllegals: true });
     return { html: result.value, language: 'plaintext' };
   }
+}
+
+/** @returns {Promise<{ html: string, language: string }>} */
+export async function highlightCode(code, name) {
+  return highlightLanguage(code, languageForName(name));
 }

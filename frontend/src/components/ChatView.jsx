@@ -402,7 +402,7 @@ export function ChatView({
   }
 
   return (
-    <div class="d-flex flex-column h-100 position-relative" {...dropHandlers}>
+    <div class="d-flex flex-column h-100 position-relative chat-stage" {...dropHandlers}>
       {dragging && (
         <div class="drop-overlay">
           <div class="drop-overlay-inner">
@@ -413,8 +413,8 @@ export function ChatView({
         </div>
       )}
       {fileCount > 0 && (
-        <div class="chat-toolbar d-flex justify-content-end px-2 py-1 border-bottom bg-body">
-          <button type="button" class="btn btn-sm btn-outline-secondary" onClick={() => setFilesOpen(true)}>
+        <div class="chat-toolbar d-flex justify-content-end px-2 py-1">
+          <button type="button" class="btn btn-sm btn-outline-secondary chat-files-btn" onClick={() => setFilesOpen(true)}>
             <i class="bi bi-folder2-open me-1" aria-hidden="true"></i>
             {t('filesPanel.button')}
             <span class="badge rounded-pill text-bg-primary ms-1">{fileCount}</span>
@@ -452,22 +452,26 @@ export function ChatView({
           )}
         </div>
       </div>
-      <Composer
-        value={draft}
-        onChange={setDraft}
-        onSubmit={submit}
-        onVoice={sendVoice}
-        onStop={stop}
-        busy={busy}
-        running={running}
-        canSteer={canSteer}
-        models={models}
-        choices={choices}
-        model={effectiveModel}
-        onModelChange={chooseModel}
-        attachments={attachments}
-        maxUploadBytes={limits?.max_upload_bytes}
-      />
+      <div class="composer-dock">
+        <div class="container-fluid chat-column">
+          <Composer
+            value={draft}
+            onChange={setDraft}
+            onSubmit={submit}
+            onVoice={sendVoice}
+            onStop={stop}
+            busy={busy}
+            running={running}
+            canSteer={canSteer}
+            models={models}
+            choices={choices}
+            model={effectiveModel}
+            onModelChange={chooseModel}
+            attachments={attachments}
+            maxUploadBytes={limits?.max_upload_bytes}
+          />
+        </div>
+      </div>
     </div>
   );
 }

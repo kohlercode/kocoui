@@ -56,6 +56,7 @@ export function Composer({ value, onChange, onSubmit, onVoice, onStop, busy, run
   const addRef = useRef(null);
   const [modelOpen, setModelOpen] = useState(false);
   const modelRef = useRef(null);
+  const [expanded, setExpanded] = useState(false);
   const menuOpen = matches.length > 0;
 
   useEffect(() => {
@@ -64,9 +65,36 @@ export function Composer({ value, onChange, onSubmit, onVoice, onStop, busy, run
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = Math.min(el.scrollHeight, 240) + 'px';
+    if (!el) return undefined;
+
+    function oneLineHeight() {
+      const cs = getComputedStyle(el);
+      return (parseFloat(cs.lineHeight) || 24) + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    }
+
+    function measure() {
+      const text = String(value || '');
+      const box = el.closest('.composer-box');
+      if (!text) {
+        el.style.height = '';
+        setExpanded(false);
+        return;
+      }
+      // Measure at full card width so a wrapped one-row line does not
+      // flip the layout back and forth after the card expands.
+      const hadExpanded = box?.classList.contains('is-expanded');
+      box?.classList.add('is-expanded');
+      el.style.height = 'auto';
+      const full = el.scrollHeight;
+      if (!hadExpanded) box?.classList.remove('is-expanded');
+      const next = Math.min(full, 240);
+      el.style.height = `${next}px`;
+      setExpanded(text.includes('\n') || full > oneLineHeight() + 2);
+    }
+
+    measure();
+    addEventListener('resize', measure);
+    return () => removeEventListener('resize', measure);
   }, [value]);
 
   useEffect(() => {
@@ -208,10 +236,11 @@ export function Composer({ value, onChange, onSubmit, onVoice, onStop, busy, run
       ? t('composer.sendingVoice')
       : recordHint || (running
         ? (items.length ? t('composer.attachLater') : t('composer.steerHint'))
-        : uploading ? t('composer.waitUploads') : failed ? t('composer.fixFailed') : t('composer.hint'));
+        : uploading ? t('composer.waitUploads') : failed ? t('composer.fixFailed') : '');
+  const showHint = hint !== '';
 
   return (
-    <div class="border-top p-2 p-md-3 bg-body">
+    <div class="composer-shell">
       {items.length > 0 && (
         <div class="attachment-list mb-2">
           {items.map((item) => <AttachmentChip key={item.key} item={item} onRemove={remove} />)}
@@ -236,7 +265,7 @@ export function Composer({ value, onChange, onSubmit, onVoice, onStop, busy, run
             ))}
           </ul>
         )}
-        <div class="composer-box">
+        <div class={`composer-box ${expanded ? 'is-expanded' : ''}`}>
           <input
             ref={picker}
             type="file"
@@ -395,7 +424,9 @@ export function Composer({ value, onChange, onSubmit, onVoice, onStop, busy, run
           )}
         </div>
       </div>
-      <div class={`form-text mt-1 text-truncate ${(voice.notice && !voice.recording && !sendingVoice) || (failed && !running) ? 'text-danger' : ''} ${items.length || voice.recording || voice.notice || sendingVoice ? '' : 'd-none d-md-block'}`}>{hint}</div>
+      {showHint && (
+        <div class={`form-text mt-1 text-truncate ${(voice.notice && !voice.recording && !sendingVoice) || (failed && !running) ? 'text-danger' : ''}`}>{hint}</div>
+      )}
     </div>
   );
 }

@@ -45,8 +45,9 @@ function clampSidebarWidth(n) {
 }
 
 function loadSidebarWidth() {
-  const n = Number(localStorage.getItem(SIDEBAR_WIDTH_KEY));
-  const raw = Number.isFinite(n) ? n : SIDEBAR_DEFAULT;
+  const stored = localStorage.getItem(SIDEBAR_WIDTH_KEY);
+  const n = Number(stored);
+  const raw = stored != null && stored !== '' && Number.isFinite(n) ? n : SIDEBAR_DEFAULT;
   return Math.round(Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, raw)));
 }
 
@@ -95,10 +96,12 @@ export function Layout({ user, session = null, onLoggedOut }) {
   const sidebarRef = useRef(null);
   const [themeOpen, setThemeOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [viewsOpen, setViewsOpen] = useState(false);
   const [pushOn, setPushOn] = useState(pushPrefOn);
   const [pushBusy, setPushBusy] = useState(false);
   const [soundsOn, setSoundsOn] = useState(soundsEnabled);
   const settingsRef = useRef(null);
+  const viewsRef = useRef(null);
   const [models, setModels] = useState(null);
   const [limits, setLimits] = useState(null);
   const [features, setFeatures] = useState({});
@@ -253,6 +256,22 @@ export function Layout({ user, session = null, onLoggedOut }) {
     };
   }, [settingsOpen]);
 
+  useEffect(() => {
+    if (!viewsOpen) return;
+    function onPointer(e) {
+      if (!viewsRef.current?.contains(e.target)) setViewsOpen(false);
+    }
+    function onKey(e) {
+      if (e.key === 'Escape') setViewsOpen(false);
+    }
+    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [viewsOpen]);
+
   useLayoutEffect(() => {
     if (sidebarRef.current) sidebarRef.current.style.width = `${sidebarWidth}px`;
   }, [sidebarWidth]);
@@ -342,10 +361,10 @@ export function Layout({ user, session = null, onLoggedOut }) {
 
   return (
     <div class="d-flex flex-column h-100">
-      <nav class="navbar app-navbar border-bottom bg-body-tertiary px-2 px-md-3 flex-nowrap">
+      <nav class="navbar app-navbar border-bottom px-2 px-md-3 flex-nowrap">
         <div class="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
           <IconBtn
-            class="btn btn-outline-secondary d-md-none"
+            class="btn nav-ghost d-md-none"
             label={t('nav.sessions')}
             icon="bi bi-list"
             onClick={() => setSidebarOpen((o) => !o)}
@@ -373,49 +392,99 @@ export function Layout({ user, session = null, onLoggedOut }) {
           )}
         </span>
         <div class="d-flex align-items-center gap-2 flex-grow-1 justify-content-end">
-          <div class="btn-group" role="group" aria-label={t('nav.views')}>
+          <div class="view-switch d-none d-md-flex" role="group" aria-label={t('nav.views')}>
             <IconBtn
-              class={`btn ${view === 'chat' ? 'btn-secondary' : 'btn-outline-secondary'}`}
+              class={`btn ${view === 'chat' ? 'is-active' : ''}`}
               label={t('nav.chat')}
               icon="bi bi-chat-left-text"
               onClick={() => show('chat')}
             />
             {limits?.work && (
               <IconBtn
-                class={`btn ${view === 'work' ? 'btn-secondary' : 'btn-outline-secondary'}`}
+                class={`btn ${view === 'work' ? 'is-active' : ''}`}
                 label={t('nav.work')}
                 icon="bi bi-folder"
                 onClick={() => show('work')}
               />
             )}
             <IconBtn
-              class={`btn ${view === 'tools' ? 'btn-secondary' : 'btn-outline-secondary'}`}
+              class={`btn ${view === 'tools' ? 'is-active' : ''}`}
               label={t('nav.tools')}
               icon="bi bi-tools"
               onClick={() => show('tools')}
             />
             <IconBtn
-              class={`btn ${view === 'jobs' ? 'btn-secondary' : 'btn-outline-secondary'}`}
+              class={`btn ${view === 'jobs' ? 'is-active' : ''}`}
               label={t('nav.jobs')}
               icon="bi bi-clock-history"
               onClick={() => show('jobs')}
             />
             <IconBtn
-              class={`btn ${view === 'persona' ? 'btn-secondary' : 'btn-outline-secondary'}`}
+              class={`btn ${view === 'persona' ? 'is-active' : ''}`}
               label={t('nav.persona')}
               icon="bi bi-person-heart"
               onClick={() => show('persona')}
             />
           </div>
+          <div class="dropdown d-md-none" ref={viewsRef}>
+            <IconBtn
+              class="btn nav-ghost"
+              label={t('nav.views.menu')}
+              icon="bi bi-grid"
+              aria-expanded={viewsOpen}
+              aria-haspopup="menu"
+              onClick={() => {
+                setSettingsOpen(false);
+                setViewsOpen((open) => !open);
+              }}
+            />
+            <ul class={`dropdown-menu dropdown-menu-end ${viewsOpen ? 'show' : ''}`} role="menu">
+              <li>
+                <button type="button" class={`dropdown-item ${view === 'chat' ? 'active' : ''}`} role="menuitem" onClick={() => { setViewsOpen(false); show('chat'); }}>
+                  <i class="bi bi-chat-left-text me-2" aria-hidden="true"></i>
+                  {t('nav.chat')}
+                </button>
+              </li>
+              {limits?.work && (
+                <li>
+                  <button type="button" class={`dropdown-item ${view === 'work' ? 'active' : ''}`} role="menuitem" onClick={() => { setViewsOpen(false); show('work'); }}>
+                    <i class="bi bi-folder me-2" aria-hidden="true"></i>
+                    {t('nav.work')}
+                  </button>
+                </li>
+              )}
+              <li>
+                <button type="button" class={`dropdown-item ${view === 'tools' ? 'active' : ''}`} role="menuitem" onClick={() => { setViewsOpen(false); show('tools'); }}>
+                  <i class="bi bi-tools me-2" aria-hidden="true"></i>
+                  {t('nav.tools')}
+                </button>
+              </li>
+              <li>
+                <button type="button" class={`dropdown-item ${view === 'jobs' ? 'active' : ''}`} role="menuitem" onClick={() => { setViewsOpen(false); show('jobs'); }}>
+                  <i class="bi bi-clock-history me-2" aria-hidden="true"></i>
+                  {t('nav.jobs')}
+                </button>
+              </li>
+              <li>
+                <button type="button" class={`dropdown-item ${view === 'persona' ? 'active' : ''}`} role="menuitem" onClick={() => { setViewsOpen(false); show('persona'); }}>
+                  <i class="bi bi-person-heart me-2" aria-hidden="true"></i>
+                  {t('nav.persona')}
+                </button>
+              </li>
+            </ul>
+          </div>
           <LanguageSelect />
           <div class="dropdown" ref={settingsRef}>
             <IconBtn
-              class="btn btn-outline-secondary"
+              class="btn nav-ghost"
               label={t('nav.settings')}
               icon="bi bi-gear"
               aria-expanded={settingsOpen}
               aria-haspopup="menu"
-              onClick={() => setSettingsOpen((open) => !open)}
+              onClick={() => {
+                setViewsOpen(false);
+                setSettingsOpen((open) => !open);
+              }}
             />
             <ul class={`dropdown-menu dropdown-menu-end ${settingsOpen ? 'show' : ''}`} role="menu">
               <li>
@@ -505,24 +574,33 @@ export function Layout({ user, session = null, onLoggedOut }) {
                   {soundsOn ? t('nav.sounds.off') : t('nav.sounds.on')}
                 </button>
               </li>
+              <li><hr class="dropdown-divider" /></li>
+              <li>
+                <button
+                  type="button"
+                  class="dropdown-item"
+                  role="menuitem"
+                  onClick={() => {
+                    setSettingsOpen(false);
+                    logout();
+                  }}
+                >
+                  <i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>
+                  {t('nav.logout')}
+                </button>
+              </li>
             </ul>
           </div>
           <span class="text-body-secondary small d-none d-lg-inline">
             <i class="bi bi-person-circle me-1" aria-hidden="true"></i>
             {user.username}
           </span>
-          <IconBtn
-            class="btn btn-outline-danger"
-            label={t('nav.logout')}
-            icon="bi bi-box-arrow-right"
-            onClick={logout}
-          />
         </div>
       </nav>
       <ThemePanel open={themeOpen} mode={theme} onMode={chooseMode} onClose={() => setThemeOpen(false)} />
       <SessionWarning session={session} onLogout={logout} />
       <div class="d-flex flex-grow-1 min-h-0 position-relative">
-        <aside ref={sidebarRef} class={`sidebar border-end bg-body ${sidebarOpen ? 'open' : ''} ${sidebarResizing ? 'is-resizing' : ''}`}>
+        <aside ref={sidebarRef} class={`sidebar border-end ${sidebarOpen ? 'open' : ''} ${sidebarResizing ? 'is-resizing' : ''}`}>
           <SessionList
             sessions={sessions}
             loading={sessionsLoading}
